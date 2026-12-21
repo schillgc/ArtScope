@@ -1,0 +1,74 @@
+"""ArtScope Streamlit entry point.
+
+Run from the ``artscope/`` directory with the dedicated UI environment::
+
+    .venv-ui/Scripts/python.exe -m streamlit run streamlit_app.py
+
+The core package remains dependency-free; this entry point and ``ui/`` are the
+only parts that require Streamlit and pandas.
+"""
+
+from __future__ import annotations
+
+import streamlit as st
+
+st.set_page_config(
+    layout="wide",
+    initial_sidebar_state="expanded",
+    menu_items={
+        "About": (
+            "ArtScope shows live public art-market opportunities with source "
+            "links, retrieval times, comparable benchmarks, and purchase guidance. "
+            "Research and education only — not financial advice."
+        ),
+    },
+)
+
+# PIL may fail to load _imaging DLL on some environments
+try:
+    from PIL import Image
+    _PIL_AVAILABLE = True
+except ImportError:
+    _PIL_AVAILABLE = False
+
+# PIL may fail to load _imaging DLL on some environments
+try:
+    from PIL import Image
+    _PIL_AVAILABLE = True
+except ImportError:
+    _PIL_AVAILABLE = False
+
+st.sidebar.title("ArtScope")
+st.sidebar.caption("Live public art-market intelligence")
+st.sidebar.markdown(
+    "All opportunity rankings on this site use live public sources and the live "
+    "comparable evidence reached from them. No synthetic seed lots, illustrative "
+    "prices, or bundled point-in-time snapshots are used in rankings."
+)
+st.sidebar.caption("Research and education only — not financial advice.")
+
+nav = st.navigation(
+    [
+        st.Page(
+            "app_pages/overview.py",
+            title="Overview",
+            icon=":material/dashboard:",
+            help="See the strongest live ROI opportunity and the live source trail.",
+        ),
+        st.Page(
+            "app_pages/opportunities.py",
+            title="Best current ROI opportunities",
+            icon=":material/star:",
+            default=False,
+            help="See live public asks ranked against live comparable benchmarks, with purchase guidance.",
+        ),
+        st.Page(
+            "app_pages/live_picks.py",
+            title="Live ROI picks",
+            icon=":material/trending_up:",
+            default=False,
+            help="Inspect every live opportunity's score math, evidence, sources, and purchase path.",
+        ),
+    ]
+)
+nav.run()

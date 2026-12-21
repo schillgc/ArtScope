@@ -1,0 +1,29 @@
+# ============================================================================
+# ArtScope — requirements-all.txt
+# Installs every optional overlay. Not needed to run ArtScope.
+# Use this in CI, Docker images, or when you want the full stack locally.
+# ============================================================================
+
+-r requirements.txt
+
+# NET
+httpx>=0.27.0,<0.29.0
+beautifulsoup4>=4.12.3,<5.0.0
+
+# BROWSER
+playwright>=1.44.0,<1.50.0
+
+# ANALYTICS
+numpy>=1.26.4,<2.2.0
+pandas>=2.2.2,<2.3.0
+statsmodels>=0.14.2,<0.15.0
+
+# GRAPH
+neo4j>=5.20.0,<6.0.0
+
+# VISION
+open-clip-torch>=2.24.0,<3.0.0
+faiss-cpu>=1.8.0,<2.0.0
+
+# AGENTS
+langgraph>=0.2.0,<0.4.0

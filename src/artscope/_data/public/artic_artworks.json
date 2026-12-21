@@ -1,0 +1,57 @@
+[
+  {
+    "source": "artic",
+    "artist": "Alma Thomas",
+    "record_id": "129884",
+    "title": "Starry Night and the Astronauts",
+    "date_display": "1972",
+    "medium": "Acrylic on canvas",
+    "dimensions": "152.4 × 134.6 cm (60 × 53 in.)",
+    "credit_line": "Purchased with funds provided by Mary P. Hines in memory of her mother, Frances W. Pick",
+    "is_public_domain": false,
+    "styles": [
+      "contemporary"
+    ],
+    "classifications": [
+      "painting",
+      "modern and contemporary art"
+    ],
+    "subjects": [
+      "patterns",
+      "blue (color)",
+      "red (color)",
+      "orange (color)",
+      "yellow (color)"
+    ],
+    "provenance_text": "The artist; sold to Martha Jackson Gallery [later Anderson Gallery, Buffalo, NY], New York, Oct. 9, 1973 [invoice; copy in curatorial object file]; sold to the Art Institute of Chicago, Mar. 14, 1994.",
+    "exhibition_history": "New York, Whitney Museum of American Art, Alma W. Thomas Retrospective, Apr. 25–May 28, 1972, cat. 19. Washington D.C., Corcoran Gallery of Art, Alma W. Thomas Retrospective Exhibition, Sept. 8–Oct. 15, 1972, cat. 35. New York, Martha Jackson Gallery, Alma Thomas, Oct. 10–Nov. 3, 1973, not in cat. New York, Women’s International Art Center, Ten Black Women, May 1–23, 1975, no cat. Iowa City, University of Iowa, Color and Image: Six Artists from Washington, Sept. 5–Nov. 18, 1975, cat. 80. Buffalo, Anderson Gallery, Selected Works from the Gallery Collection, Oct. 5–Nov. 16, 1991, cat. 23, exhibition checklist. Saratoga, Frances Young Tang Teaching Museum and Art Gallery at Skidmore College, Alma Thomas, Feb. 6–June 5, no cat. no.; New York, Studio Museum in Harlem, July 14–Oct. 30, 2016. Norfolk, VA, Chrysler Museum of Art, Alma W. Thomas: Everything is Beautiful, July 9, 2021-Oct. 3, 2021, cat. 143; Washington D.C., The Phillips Collection, Oct. 30, 2021-Jan. 23, 2022; Nashville, Frist Center for the Visual Arts, Feb. 25, 2022-June 5, 2022; Columbus, GA, Columbus Museum July 1, 2022- Sept. 25, 2022.",
+    "image_url": "https://www.artic.edu/iiif/2/e966799b-97ee-1cc6-bd2f-a94b4b8bb8f9/full/843,/0/default.jpg",
+    "source_url": "https://www.artic.edu/artworks/129884",
+    "api_url": "https://api.artic.edu/api/v1/artworks/129884",
+    "license": "CC0 1.0 (Art Institute of Chicago metadata)",
+    "retrieved_at": "2026-12-20T09:54:41Z"
+  },
+  {
+    "source": "artic",
+    "artist": "Remedios Varo",
+    "record_id": "272394",
+    "title": "Still Life Reviving (Naturaleza muerta resucitando)",
+    "date_display": "1963",
+    "medium": "Oil on canvas",
+    "dimensions": "109.9 × 80.1 cm (43 1/4 × 31 1/2 in.)",
+    "credit_line": "Joseph Winterbotham Collection",
+    "is_public_domain": false,
+    "styles": [],
+    "classifications": [
+      "painting"
+    ],
+    "subjects": [],
+    "provenance_text": "The artist; upon her death with Walter Gruen (1914–2008), Mexico City; Ignacia Uranga Bergareche (1881–1970s), Valencia, Spain, by 1964 [Mexico City 1964]; by descent to her granddaughter Beatriz Varo Jiménez (born, 1939), Valencia, Spain, in the 1970s [Sao Paolo 1987; Mexico City 1994]; sold Sotheby’s, New York, Nov. 15, 1994, lot 52, to private collection, London; sold through Gallery Wendi Norris, San Francisco, to the Art Institute of Chicago, June 11, 2024.",
+    "exhibition_history": "Mexico City, Museo Nacional de Arte Moderno, La obra de Remedios Varo, Aug. 3–Aug. 31, 1964, cat. 8. Madrid, Palacio de Velázquez del Retiro, El Exilio Español en México, Dec. 1983–Feb. 1984, no cat. no. São Paulo, Brazil, 19th Bienal Internacional de São Paulo, São Paulo Biennial Foundation, Oct. 2–Dec. 13, 1987, cat. 15. Madrid, Fundación Banco Exterior, Remedios Varo, Nov. 1988–Jan. 1989, cat. 80. Teruel, Spain, Museo Provincial de Teruel, Remedios Varo, Arte y Literatura, Oct. 25–Nov. 24, 1991, cat. 43; Girona, Spain, Casa De Cultura Tomas De Lorenzana, Jan. 15–Feb. 5, 1992; Zaragoza, Spain, Sala de Exposiciones Torreón Fortea, Feb. 7–Mar. 22, 1992. Mexico City, Museo de Arte Moderno, Remedios Varo 1908-1963, Feb. 25–June 5, 1994, cat. 170. Tokyo, Isetan Museum of Art, Remedios Varo, June 10–June 25, 1999, cat. 67; Nagoya, Japan, Denki Bunka Kaikan, July 27– Aug, 15, 1999; Kamakura, Japan, The Museum of Modern Art Kamakura, Oct. 21–Nov. 28, 1999. Washington D.C., National Museum of Women in the Arts, The Magic of Remedios Varo, Feb. 10– May 29, 2000, no cat. no.; Chicago, Mexican Fine Arts Center Museum, June 16 – Aug. 20, 2000. Tokyo, Bunkamura Museum of Art, Women Surrealists in Mexico, July 19–Sept. 7, 2003, cat. 55; Osaka, Japan, Suntory Museum, Sept. 13–Oct. 19, 2003; Nagoya, Japan, Nagoya City Art Museum, Nov. 1–Dec. 21, 2003 Kochi, Japan, Museum of Art, Jan. 4–Feb. 22, 2004. San Francisco, Gallery Wendi Norris, Remedios Varo: Encuentros, May 11–July 15, 2023, no cat. no.",
+    "image_url": "https://www.artic.edu/iiif/2/0c54646f-57be-ebb6-923a-77a1cb4885f3/full/843,/0/default.jpg",
+    "source_url": "https://www.artic.edu/artworks/272394",
+    "api_url": "https://api.artic.edu/api/v1/artworks/272394",
+    "license": "CC0 1.0 (Art Institute of Chicago metadata)",
+    "retrieved_at": "2026-12-20T09:54:41Z"
+  }
+]

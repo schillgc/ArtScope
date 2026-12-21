@@ -1,0 +1,51 @@
+{
+  "retrieved_at": "2026-12-20T09:54:41Z",
+  "refresher": "scripts/fetch_public_data.py",
+  "artists": [
+    "Hilma af Klint",
+    "Alma Thomas",
+    "Remedios Varo",
+    "Zilia Sanchez",
+    "Sadequain"
+  ],
+  "sources": [
+    {
+      "name": "artic",
+      "label": "Art Institute of Chicago",
+      "url": "https://api.artic.edu/api/v1/",
+      "license": "CC0 1.0 (metadata)",
+      "records": 2
+    },
+    {
+      "name": "met",
+      "label": "The Metropolitan Museum of Art",
+      "url": "https://collectionapi.metmuseum.org/public/collection/v1.1/",
+      "license": "CC0 (Open Access records)",
+      "records": 2
+    },
+    {
+      "name": "wikidata",
+      "label": "Wikidata",
+      "url": "https://www.wikidata.org/",
+      "license": "CC0",
+      "records": 4
+    },
+    {
+      "name": "getty",
+      "label": "Getty Vocabularies (ULAN/AAT identifiers via Met records)",
+      "url": "https://vocab.getty.edu/",
+      "license": "ODC-By 1.0 (attribution required)",
+      "records": 4
+    }
+  ],
+  "gaps": [
+    "artic: no artwork records matched 'Hilma af Klint'",
+    "artic: no artwork records matched 'Sadequain'",
+    "artic: no artwork records matched 'Zilia Sanchez'",
+    "met: no object records matched 'Hilma af Klint'",
+    "met: no object records matched 'Remedios Varo'",
+    "met: no object records matched 'Zilia Sanchez'",
+    "wikidata: no exact entity match for 'Zilia Sanchez'"
+  ],
+  "note": "No free keyless realized-auction-price API is available; price comparables remain synthetic seed lots or best-effort adapters."
+}

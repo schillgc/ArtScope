@@ -1,0 +1,68 @@
+[
+  {
+    "source": "met",
+    "artist": "Alma Thomas",
+    "record_id": "632918",
+    "title": "Red Roses Sonata",
+    "object_date": "1972",
+    "medium": "Acrylic on canvas",
+    "dimensions": "60 × 54 1/8 in. (152.4 × 137.5 cm)",
+    "classification": "Paintings",
+    "department": "Modern and Contemporary Art",
+    "credit_line": "Gift of Longview Foundation Inc., in memory of Audrey Stern Hess, 1976",
+    "is_public_domain": false,
+    "primary_image": "",
+    "tags": [],
+    "getty_ulan_ids": [
+      "500041104"
+    ],
+    "getty_aat_ids": [],
+    "wikidata_urls": [
+      "https://www.wikidata.org/wiki/Q4733608"
+    ],
+    "source_url": "https://www.metmuseum.org/art/collection/search/632918",
+    "api_url": "https://collectionapi.metmuseum.org/public/collection/v1/objects/632918",
+    "license": "CC0 (The Met Open Access)",
+    "retrieved_at": "2026-12-20T09:54:41Z"
+  },
+  {
+    "source": "met",
+    "artist": "Sadequain",
+    "record_id": "442986",
+    "title": "Seascape with Three Boats",
+    "object_date": "20th century",
+    "medium": "Oil on wood",
+    "dimensions": "Painting: H. 22 1/2 in. (57.2 cm) W. 32 in. (81.3 cm) With Frame: H. 30 1/2 in. (77.5 cm) W. 39 3/4 in. (101 cm)",
+    "classification": "Paintings",
+    "department": "Islamic Art",
+    "credit_line": "Gift of the Government of Pakistan, 1980",
+    "is_public_domain": false,
+    "primary_image": "",
+    "tags": [
+      {
+        "term": "Seascapes",
+        "aat_url": "http://vocab.getty.edu/page/aat/300117546",
+        "wikidata_url": "https://www.wikidata.org/wiki/Q158607"
+      },
+      {
+        "term": "Boats",
+        "aat_url": "http://vocab.getty.edu/page/aat/300178749",
+        "wikidata_url": "https://www.wikidata.org/wiki/Q35872"
+      }
+    ],
+    "getty_ulan_ids": [
+      "500123053"
+    ],
+    "getty_aat_ids": [
+      "300117546",
+      "300178749"
+    ],
+    "wikidata_urls": [
+      "https://www.wikidata.org/wiki/Q732347"
+    ],
+    "source_url": "https://www.metmuseum.org/art/collection/search/442986",
+    "api_url": "https://collectionapi.metmuseum.org/public/collection/v1/objects/442986",
+    "license": "CC0 (The Met Open Access)",
+    "retrieved_at": "2026-12-20T09:54:41Z"
+  }
+]

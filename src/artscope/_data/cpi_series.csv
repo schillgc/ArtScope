@@ -1,0 +1,20 @@
+# CPI-U annual averages, 1982-84=100.
+# Approximate published values for offline adjustment. Authoritative source:
+# U.S. Bureau of Labor Statistics, series CPIAUCNS (FRED). Replace before
+# relying on real-dollar figures for decisions.
+year,cpi_u
+1990,130.700
+1995,152.400
+2000,172.200
+2005,195.300
+2010,218.056
+2015,237.017
+2018,251.107
+2019,255.657
+2020,258.811
+2021,270.970
+2022,292.655
+2023,304.702
+2024,313.689
+2025,322.000
+2026,330.000

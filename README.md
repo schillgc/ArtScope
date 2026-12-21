@@ -1,0 +1,209 @@
+# ArtScope
+
+![](https://img.shields.io/github/stars/schillgc/artscope?style=for-the-badge)
+![](https://img.shields.io/github/license/schillgc/artscope?style=for-the-badge)
+![](https://img.shields.io/pypi/v/artscope?style=for-the-badge)
+
+# Live art market intelligence for evidence-led opportunity ranking.
+
+ArtScope is a **local-first** art market intelligence and art-historical education system.
+It surfaces prime opportunities with rigorous evidence, reports them with citation trails,
+and is **not financial advice**.
+
+---
+
+## Mission
+
+1. **Investment intelligence** — monitor the global art market, surface prime opportunities,
+   and report them with evidence.
+2. **Education** — for every work, artist, or transaction, return rigorous
+   art-historical context, not just a price.
+3. **Transparency** — every price fact carries `source_url` and `retrieved_at`.
+   Every provenance assertion carries `checked_databases`.
+   When comparables are thin, say so. Never fabricate a comparable.
+
+---
+
+## Table of Contents
+
+- [Quick Start](#quick-start)
+- [Installation](#installation)
+- [Usage](#usage)
+- [Live Data Only](#live-data-only)
+- [Art Sources](#art-sources)
+- [Output Contract](#output-contract)
+- [Releases](#releases)
+- [License](#license)
+
+---
+
+## Quick Start
+
+```bash
+# Install
+cd artscope
+python -m pip install -e .
+
+# Run the website
+.venv-ui\Scripts\python -m streamlit run streamlit_app.py --server.port 8501
+
+# Open http://localhost:8501
+```
+
+---
+
+## Installation
+
+### Core Package (no third-party dependencies)
+
+```bash
+cd artscope
+python -m pip install -e .
+```
+
+### Optional Overlays (choose what you need)
+
+```bash
+# Streamlit UI (required for the web interface)
+python -m pip install -e ".[ui]"
+
+# HTTP/scraping adapters (optional)
+python -m pip install -e ".[net]"
+
+# Numeric accelerators (optional)
+python -m pip install -e ".[analytics]"
+
+# Neo4j mirror (optional)
+python -m pip install -e ".[graph]"
+
+# Visual similarity (optional)
+python -m pip install -e ".[vision]"
+
+# LangGraph orchestration (optional)
+python -m pip install -e ".[agents]"
+```
+
+---
+
+## Usage
+
+### Running the Website
+
+```bash
+# Create and activate venv (recommended)
+python -m venv .venv-ui
+.venv-ui\Scripts\activate
+
+# Install UI extras
+python -m pip install -e ".[ui]"
+
+# Run the web app
+.venv-ui\Scripts\python -m streamlit run streamlit_app.py --server.port 8501
+
+# Open http://localhost:8501
+```
+
+### Programmatic API
+
+```python
+from artscope.live_listings import load_buy_now
+
+feed = load_buy_now({"limit": 10})
+for item in feed.listings:
+    print(f"{item['artist']}: {item['title']} - {feed['source_label']}")
+```
+
+---
+
+## Live Data Only
+
+ArtScope surfaces **only live public information**. No seed/synthetic data, no bundled snapshots.
+
+### Data Sources
+
+| Source | Access | Use |
+|---|---|---|
+| Sotheby's Buy Now index | Keyless public | Published asking prices |
+| Sotheby's auction-lot index | Keyless public | Same-artist/same-medium comparables |
+| Sotheby's GraphQL lot endpoint | Keyless public | Visible realized prices with buyer's premium |
+| Wikidata public entity search | Open LOD | Creator authority cross-check |
+| Frankfurter/ECB FX rates | Open LOD | Currency conversion |
+
+### What's NOT Used
+
+- ❌ Synthetic seed lots
+- ❌ Illustrative comparables
+- ❌ Bundled point-in-time museum snapshots
+- ❌ Any data without `source_url` and `retrieved_at`
+
+### Per-Work Display
+
+For each opportunity the site shows:
+
+- **Why it is ranked**: ROI score math, value-score math, and named caveats
+- **Evidence**: Live source URLs and retrieval timestamps
+- **Purchase guidance**: Where, when, and how to verify and buy through the seller
+- **Named gaps**: Condition, provenance, legal title, shipping, taxes, returns
+
+---
+
+## CLI Commands
+
+```bash
+artscope doctor          # Check setup and configuration
+artscope sources status  # Inspect configured adapters
+artscope public-data status  # Inspect open records
+```
+
+---
+
+## Output Contract
+
+Any investment signal or valuation must include:
+
+```json
+{
+  "entity": {"artist": "...", "title": "...", "year": "..."},
+  "signal_type": "opportunity | watch | avoid | educational_only",
+  "valuation": {
+    "low_usd": null, "high_usd": null,
+    "real_2026_usd": true, "confidence": "high | medium | low",
+    "method": "..."
+  },
+  "provenance_risk": {"flags": [], "coverage_gaps": [], "checked_databases": []},
+  "art_historical_note": ">=150 words",
+  "evidence": [{"claim": "...", "source_url": "...", "retrieved_at": "..."}],
+  "agent_role": "...",
+  "generated_at": "ISO-8601"
+}
+```
+
+---
+
+## Roadmap
+
+- [ ] PyPI publication
+- [ ] Docker container
+- [ ] GitHub Actions CI
+- [ ] Additional art sources (Phillips, Christie's)
+- [ ] Advanced hedonic valuation models
+- [ ] Desktop application (Tkinter/Qt)
+
+---
+
+## License
+
+MIT License. See `LICENSE.md` for details.
+
+---
+
+## Contact
+
+- **GitHub**: https://github.com/schillgc/artscope
+- **Issues**: Use GitHub Issues for bugs and feature requests
+- **Discussion**: Use GitHub Discussions for questions and community
+
+---
+
+*ArtScope: Evidence-led art-market intelligence and art-historical education.
+Research and education only — not financial advice.*

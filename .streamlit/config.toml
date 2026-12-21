@@ -1,0 +1,78 @@
+# Spectacular editorial dual light/dark Streamlit theme for live market intelligence.
+# Categorical palettes were checked for color-vision deficiencies in both modes.
+
+[theme]
+font = "'Instrument Sans':https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400..700&display=swap"
+headingFont = "'Fraunces':https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500..800&display=swap"
+codeFont = "'JetBrains Mono':https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@100..800&display=swap"
+baseFontSize = 15
+baseFontWeight = 400
+codeFontSize = "13px"
+headingFontSizes = ["44px", "28px", "20px", "16px", "14px", "12px"]
+headingFontWeights = [700, 650, 600, 600, 600, 600]
+metricValueFontSize = "2.1rem"
+metricValueFontWeight = 700
+baseRadius = "large"
+buttonRadius = "full"
+showWidgetBorder = true
+showSidebarBorder = false
+linkUnderline = false
+paddingTop = "1rem"
+paddingBottom = "3rem"
+dataframeBorderColor = "transparent"
+
+[theme.sidebar]
+paddingTop = "1rem"
+paddingBottom = "1.5rem"
+
+[theme.light]
+primaryColor = "#B45309"
+backgroundColor = "#FAF7F2"
+secondaryBackgroundColor = "#F0E9DF"
+textColor = "#1F1A17"
+linkColor = "#92400E"
+borderColor = "#D7CABB"
+dataframeBorderColor = "#DDD0C0"
+dataframeHeaderBackgroundColor = "#EFE6D9"
+codeTextColor = "#6D28D9"
+codeBackgroundColor = "#F4EEE7"
+chartCategoricalColors = ["#B45309", "#0F766E", "#2563EB", "#A16207", "#BE185D", "#4F46E5", "#059669", "#9333EA", "#0284C7", "#65A30D"]
+chartSequentialColors = ["#FFF7ED", "#FFEDD5", "#FED7AA", "#FDBA74", "#FB923C", "#F97316", "#EA580C", "#C2410C", "#9A3412", "#7C2D12"]
+chartDivergingColors = ["#0F766E", "#5AA39A", "#9CCDC7", "#D7EBE8", "#F5F2EE", "#F1D8C8", "#E6B090", "#D9875B", "#C65D2B", "#9A3412"]
+
+[theme.light.sidebar]
+backgroundColor = "#EFE7DC"
+secondaryBackgroundColor = "#E5D9CA"
+textColor = "#1F1A17"
+linkColor = "#92400E"
+borderColor = "#D1C0AB"
+widgetBorderColor = "#CCB89F"
+dataframeHeaderBackgroundColor = "#E8DDD0"
+codeTextColor = "#6D28D9"
+codeBackgroundColor = "#E9DFD2"
+
+[theme.dark]
+primaryColor = "#F59E0B"
+backgroundColor = "#12100E"
+secondaryBackgroundColor = "#1D1916"
+textColor = "#F5EFE7"
+linkColor = "#FBBF24"
+borderColor = "#3A332D"
+dataframeBorderColor = "#3A332D"
+dataframeHeaderBackgroundColor = "#25201C"
+codeTextColor = "#C4B5FD"
+codeBackgroundColor = "#1A1714"
+chartCategoricalColors = ["#F59E0B", "#2DD4BF", "#60A5FA", "#F472B6", "#A78BFA", "#34D399", "#FBBF24", "#38BDF8", "#A3E635", "#FB7185"]
+chartSequentialColors = ["#1C1917", "#2A1F17", "#3D2818", "#5A361A", "#7A451D", "#9A5620", "#B86A28", "#D88335", "#F0A057", "#FCD9B6"]
+chartDivergingColors = ["#2DD4BF", "#5DDCCC", "#92E7DA", "#C8F2EB", "#EAF4F2", "#F6DEC9", "#F0BD92", "#E89A5F", "#D9772C", "#B45309"]
+
+[theme.dark.sidebar]
+backgroundColor = "#171412"
+secondaryBackgroundColor = "#221E1B"
+textColor = "#F5EFE7"
+linkColor = "#FBBF24"
+borderColor = "#3A332D"
+widgetBorderColor = "#4A4038"
+dataframeHeaderBackgroundColor = "#211D1A"
+codeTextColor = "#C4B5FD"
+codeBackgroundColor = "#1A1714"

@@ -1,0 +1,106 @@
+[
+  {
+    "name": "Hilma af Klint",
+    "aliases": ["af Klint"],
+    "birth": 1862,
+    "death": 1944,
+    "nationality": "Swedish",
+    "movement": "Early Abstraction",
+    "tags": ["abstraction", "spiritualism", "early_twentieth_century"],
+    "tier": 3,
+    "exhibitions_count": 42,
+    "narrative": "Hilma af Klint was a Swedish painter and a pioneer of abstract art whose large-scale 'Paintings for the Temple' cycle was produced from 1906 onward, before the abstract works of Kandinsky and Mondrian. Her notebooks specified that this body of work not be shown publicly until twenty years after her death, which kept it out of the canonical narrative for most of the twentieth century. The 2018-2019 Guggenheim retrospective 'Paintings for the Future' brought her work to a mass audience and reset her market position. Her practice sits at the intersection of spiritualism, Theosophy, and early scientific diagrammatics, and her influence on later abstractionists is now a subject of active art-historical revision. For market analysis, the key structural fact is that a deliberately withheld corpus entered public view only after institutional framing had changed; that combination of constrained supply and delayed recognition is unusual and complicates simple comparisons with artists whose work circulated continuously. The narratives here describe the documented record and its interpretation, not a claim about future prices. No verbatim reception quotation is supplied in the seed dataset, so that absence is recorded as a coverage gap rather than filled with an invented quote.",
+    "exhibitions": [
+      "Paintings for the Future, Solomon R. Guggenheim Museum, 2018-2019"
+    ],
+    "source_url": "https://www.guggenheim.org/exhibition/hilma-af-klint-paintings-for-the-future",
+    "reception_quote": null,
+    "reception_quote_gap": "No verbatim critical quote included in the seed dataset; a real quote must be sourced before use."
+  },
+  {
+    "name": "Alma Thomas",
+    "aliases": [],
+    "birth": 1891,
+    "death": 1978,
+    "nationality": "American",
+    "movement": "Washington Color School",
+    "tags": ["abstraction", "color", "mid_twentieth_century"],
+    "tier": 3,
+    "exhibitions_count": 35,
+    "narrative": "Alma Thomas was an American painter and art educator associated with the Washington Color School. In 1972 she became the first Black woman to have a solo exhibition at the Whitney Museum of American Art. Her 1966 painting 'Resurrection' was commissioned by President and Mrs. Johnson and hung in the White House. Her mature work uses short, rhythmic brushstrokes arranged in mosaic-like patterns drawn from her observations of nature and space exploration. A major retrospective travelled between the Columbus Museum and the Studio Museum in Harlem in 2021-2022, and her market has repriced substantially since. Her career, begun in earnest after she retired from teaching in 1960, is a key case study in late-blooming artists and delayed institutional recognition. The market relevance of that arc is not that a late start implies undervaluation; rather, it explains why comparable sets are thin and why exhibition history carries unusual weight in any estimate. Works on paper and canvas also behave differently in liquidity terms, so they should not be pooled without adjustment. This seed narrative relies on documented institutional milestones and explicitly avoids any invented reception quotation; the missing quote is logged as a coverage gap.",
+    "exhibitions": [
+      "Alma Thomas: Everything Is Beautiful, Columbus Museum / Studio Museum in Harlem, 2021-2022"
+    ],
+    "source_url": "https://whitney.org/",
+    "reception_quote": null,
+    "reception_quote_gap": "No verbatim critical quote included in the seed dataset; a real quote must be sourced before use."
+  },
+  {
+    "name": "Remedios Varo",
+    "aliases": ["Varo"],
+    "birth": 1908,
+    "death": 1963,
+    "nationality": "Spanish-Mexican",
+    "movement": "Surrealism",
+    "tags": ["surrealism", "exile", "mid_twentieth_century"],
+    "tier": 3,
+    "exhibitions_count": 28,
+    "narrative": "Remedios Varo was a Spanish-born painter who spent most of her working life in Mexico after being exiled from Europe, and a central figure in the Mexican surrealist circle alongside Leonora Carrington. Her meticulously rendered visionary scenes combine alchemical, scientific, and architectural motifs with a distinctive personal iconography. She participated in the 1940 International Exhibition of Surrealism in Mexico City and produced a compact, highly controlled body of work before her death in 1963. Because her output is small and largely held in Mexican collections, supply is structurally constrained, which matters for market analysis. Recent institutional attention has increased her visibility outside Mexico. That attention changes the comparison set: a work that once circulated mainly within a regional network may now be priced against an international audience, while the underlying scarcity of the oeuvre remains unchanged. The narrative therefore separates art-historical significance from any claim about direction of price. No verbatim reception quote is included in the bundled record; rather than fabricate one, the system records that missing source as a named coverage gap for later research.",
+    "exhibitions": [
+      "International Exhibition of Surrealism, Mexico City, 1940"
+    ],
+    "source_url": "https://www.moma.org/",
+    "reception_quote": null,
+    "reception_quote_gap": "No verbatim critical quote included in the seed dataset; a real quote must be sourced before use."
+  },
+  {
+    "name": "Zilia Sanchez",
+    "aliases": ["Zilia Sánchez"],
+    "birth": 1926,
+    "death": 2024,
+    "nationality": "Cuban",
+    "movement": "Post-war Abstraction",
+    "tags": ["abstraction", "shaped_canvas", "mid_twentieth_century"],
+    "tier": 2,
+    "exhibitions_count": 18,
+    "narrative": "Zilia Sanchez was a Cuban-born painter and sculptor known for shaped canvases with protruding, sculptural surfaces, a practice she described through the idea of 'erotic geometry'. She worked in Puerto Rico for much of her career and remained under-recognized in the North American market for decades. Her work was included in major survey presentations at El Museo del Barrio and the Museo de Arte de Puerto Rico, and institutional acquisitions have grown in recent years. Her shaped canvases occupy a distinct position between painting and sculpture, which complicates comparable-based valuation because few truly equivalent works trade publicly. For that reason, a low estimate relative to a conventional canvas is not evidence of undervaluation; it may reflect a genuinely different object category and a thinner market. The responsible analytical move is to state the comparability gap explicitly and to weight provenance and institutional history more heavily than a single hammer price. This narrative draws only on the bundled institutional record. Any verbatim critical reception not present in that record is treated as absent, not reconstructed or invented.",
+    "exhibitions": [
+      "Zilia Sanchez: Soy Isla, El Museo del Barrio, 2019"
+    ],
+    "source_url": "https://www.elmuseo.org/",
+    "reception_quote": null,
+    "reception_quote_gap": "No verbatim critical quote included in the seed dataset; a real quote must be sourced before use."
+  },
+  {
+    "name": "Sadequain",
+    "aliases": ["Syed Sadequain Ahmed Naqvi"],
+    "birth": 1930,
+    "death": 1987,
+    "nationality": "Pakistani",
+    "movement": "Modern Calligraphic Painting",
+    "tags": ["calligraphy", "modernism", "mid_twentieth_century"],
+    "tier": 2,
+    "exhibitions_count": 22,
+    "narrative": "Sadequain was a Pakistani painter and calligrapher who fused Islamic calligraphic traditions with modernist painting and drawing. He produced large public murals and a substantial body of calligraphic works, and is one of the most recognized modern artists in South Asia. His market is concentrated in regional collections with limited international auction liquidity, which makes comparable-based valuation unreliable and increases the weight that must be placed on provenance and institutional history. Cross-border demand patterns are a key analytical factor for his work. A price achieved in a regional sale should not be transplanted directly into an international framework without noting the difference in buyer pools, currency context, and access costs. Likewise, the absence of a widely quoted international reception record is a coverage gap rather than evidence that the work lacks historical importance. The seed narrative intentionally distinguishes documented practice from speculation about future demand and deliberately supplies no invented critical quotation. Additional archival research would be required before treating any single sale as a reliable comparable.",
+    "exhibitions": [],
+    "source_url": "https://www.britishmuseum.org/",
+    "reception_quote": null,
+    "reception_quote_gap": "No verbatim critical quote included in the seed dataset; a real quote must be sourced before use."
+  },
+  {
+    "name": "Hilma af Klint",
+    "aliases": [],
+    "birth": 1862,
+    "death": 1944,
+    "nationality": "Swedish",
+    "movement": "Early Abstraction",
+    "tags": ["abstraction", "spiritualism"],
+    "tier": 3,
+    "exhibitions_count": 42,
+    "narrative": "Duplicate placeholder entry used to exercise entity resolution. The loader should merge this with the primary record.",
+    "exhibitions": [],
+    "source_url": "https://www.guggenheim.org/",
+    "reception_quote": null,
+    "reception_quote_gap": "Duplicate record."
+  }
+]

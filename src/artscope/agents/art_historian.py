@@ -1,0 +1,79 @@
+from __future__ import annotations
+
+from artscope.agents.base import Agent, AgentContext
+from artscope.contract import ensure_narrative
+from artscope.evidence import utc_now
+from artscope.llm.client import LLMClient
+from artscope.models import Evidence
+from artscope.normalize import normalize_artist
+from artscope import public_data
+
+
+class ArtHistorian(Agent):
+    name = "art_historian"
+
+    def run(self, ctx: AgentContext) -> dict:
+        artist = ctx.query.get("artist", "")
+        node_id = f"artist:{normalize_artist(artist)}"
+        node = ctx.graph.get_node(node_id)
+        public_facts = public_data.facts_paragraph(artist)
+
+        if node is None:
+            gaps = ctx.state.setdefault("coverage_gaps", [])
+            gaps.append(f"art_history: no graph node for {artist!r}")
+            ctx.state["art_historical_note"] = ensure_narrative(
+                public_facts, artist, gaps
+            )
+            ctx.state.setdefault("evidence", []).extend(
+                Evidence(**entry) for entry in public_data.evidence_for(artist)
+            )
+            gaps.extend(public_data.artist_gaps(artist))
+            ctx.record(self.name, found=False, source="public_records" if public_facts else "none")
+            return ctx.state
+
+        base_narrative = public_facts or ""
+        seed_narrative = node.props.get("narrative") or ""
+        if seed_narrative:
+            base_narrative = (seed_narrative + " " + base_narrative).strip()
+        if node.props.get("reception_quote") is None and node.props.get(
+            "reception_quote_gap"
+        ):
+            ctx.state.setdefault("coverage_gaps", []).append(
+                f"art_history: {node.props['reception_quote_gap']}"
+            )
+
+        llm = LLMClient(ctx.config)
+        final_narrative = base_narrative
+        if llm.available and base_narrative:
+            composed = llm.complete(
+                system=(
+                    "You are an art historian. Expand the provided facts into a "
+                    ">=150 word educational narrative. Do not invent quotes, "
+                    "dates, or exhibition names not present in the facts."
+                ),
+                prompt=(
+                    f"Artist: {artist}\nFacts:\n{base_narrative}\n\n"
+                    "Write the narrative. If a verbatim reception quote is not "
+                    "provided, say so explicitly."
+                ),
+            )
+            if composed:
+                final_narrative = composed
+
+        gaps = ctx.state.setdefault("coverage_gaps", [])
+        gaps.extend(public_data.artist_gaps(artist))
+        ctx.state["art_historical_note"] = ensure_narrative(final_narrative, artist, gaps)
+        evidence = ctx.state.setdefault("evidence", [])
+        evidence.append(
+            Evidence(
+                claim=f"art-historical narrative for {artist!r}",
+                source_url=node.props.get("source_url") or "local://graph",
+                retrieved_at=node.props.get("retrieved_at") or utc_now(),
+                access_status="local_seed",
+            )
+        )
+        evidence.extend(Evidence(**entry) for entry in public_data.evidence_for(artist))
+        ctx.record(self.name, found=True, chars=len(final_narrative),
+                   llm=bool(llm.available),
+                   public_records=sum(len(v) for v in public_data.records_for(artist).values()))
+        return ctx.state

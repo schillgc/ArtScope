@@ -1,0 +1,406 @@
+from __future__ import annotations
+
+import argparse
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+from artscope import __version__, public_data
+from artscope.acquisition import build_radar
+from artscope.agents.orchestrator import run_pipeline
+from artscope.config import Config, load_config
+from artscope.db import Database
+from artscope.evidence import utc_now
+from artscope.graph.store import get_graph_store
+from artscope.paths import repo_root
+from artscope.report import render_markdown
+from artscope.skills_loader import discover_skills
+from artscope.sources.registry import build_adapters
+
+
+def _load_seed(config: Config) -> dict:
+    db = Database(config.db_path)
+    graph = get_graph_store(config.db_path)
+    # Prefer bundled data dir
+    from artscope.paths import data_dir
+    src = data_dir() / "sample_artists.json"
+    if not src.is_file():
+        db.close(); graph.close()
+        raise FileNotFoundError(f"bundled seed artists not found: {src}")
+    artists = json.loads(src.read_text(encoding="utf-8"))
+
+    from artscope.normalize import normalize_artist
+    from artscope.graph.ontology import (
+        ACQUIRED_BY, ARTIST, ARTWORK, CREATED, INFLUENCED, RELATED_TO, SOURCE,
+    )
+
+    merged: dict[str, dict] = {}
+    for a in artists:
+        key = normalize_artist(a["name"])
+        if key not in merged:
+            merged[key] = a
+
+    nodes = 0
+    edges = 0
+    for key, a in merged.items():
+        node_id = f"artist:{key}"
+        graph.upsert_node(
+            node_id, ARTIST, a["name"],
+            {
+                "movement": a.get("movement"),
+                "tags": a.get("tags", []),
+                "birth": a.get("birth"),
+                "death": a.get("death"),
+                "nationality": a.get("nationality"),
+                "tier": a.get("tier", 2),
+                "exhibitions_count": a.get("exhibitions_count", 0),
+                "narrative": a.get("narrative", ""),
+                "source_url": a.get("source_url", ""),
+                "retrieved_at": utc_now(),
+                "reception_quote": a.get("reception_quote"),
+                "reception_quote_gap": a.get("reception_quote_gap"),
+            },
+        )
+        nodes += 1
+        for edge in a.get("influence_edges", []) or []:
+            target_key = normalize_artist(edge.get("to", ""))
+            if not target_key:
+                continue
+            graph.add_edge(
+                node_id, f"artist:{target_key}", edge.get("type", INFLUENCED),
+                {"confidence": edge.get("confidence", 0.5)},
+            )
+            edges += 1
+
+    # Derive undirected adjacency from shared movements and art-historical
+    # tags. These are discovery hints, not claims of direct influence.
+    by_movement: dict[str, list[str]] = {}
+    by_tag: dict[str, list[str]] = {}
+    for key, a in merged.items():
+        mv = (a.get("movement") or "").strip()
+        if mv:
+            by_movement.setdefault(mv, []).append(key)
+        for tag in a.get("tags", []) or []:
+            if tag:
+                by_tag.setdefault(str(tag), []).append(key)
+
+    seen_pairs: set[tuple[str, str]] = set()
+    for label, grouped in (("movement", by_movement), ("tag", by_tag)):
+        for basis_value, keys in grouped.items():
+            for i, k1 in enumerate(keys):
+                for k2 in keys[i + 1:]:
+                    pair = tuple(sorted((k1, k2)))
+                    if pair in seen_pairs:
+                        continue
+                    seen_pairs.add(pair)
+                    for src, dst in ((k1, k2), (k2, k1)):
+                        graph.add_edge(
+                            f"artist:{src}", f"artist:{dst}", RELATED_TO,
+                            {
+                                "confidence": 0.4,
+                                "basis": f"shared {label}: {basis_value}",
+                            },
+                        )
+                        edges += 1
+
+    # Synthetic custody fixtures exercise the provenance contract offline.
+    # Every event is explicitly labeled synthetic and must be verified against
+    # primary archives before it is treated as evidence of real ownership.
+    for i in range(5):
+        graph.upsert_node(
+            f"party:seed-{i}", SOURCE, f"Synthetic custodian {i + 1}",
+            {"synthetic": True, "source_url": "local://seed/provenance",
+             "retrieved_at": utc_now()},
+        )
+        nodes += 1
+
+    for key, a in merged.items():
+        artwork_id = f"artwork:seed-{key}"
+        graph.upsert_node(
+            artwork_id, ARTWORK, f"Synthetic work for {a['name']}",
+            {"synthetic": True, "artist": a["name"],
+             "source_url": "local://seed/provenance", "retrieved_at": utc_now()},
+        )
+        nodes += 1
+        graph.add_edge(
+            f"artist:{key}", artwork_id, CREATED,
+            {"synthetic": True, "source_url": "local://seed/provenance",
+             "retrieved_at": utc_now()},
+        )
+        edges += 1
+        for i, year in enumerate((1950, 1970, 1990, 2010, 2024)):
+            graph.add_edge(
+                artwork_id, f"party:seed-{i}", ACQUIRED_BY,
+                {
+                    "year": year,
+                    "documented": True,
+                    "synthetic": True,
+                    "source_url": "local://seed/provenance",
+                    "retrieved_at": utc_now(),
+                },
+            )
+            edges += 1
+
+    # Seed lots into db
+    lots_path = data_dir() / "sample_lots.json"
+    lot_count = 0
+    if lots_path.is_file():
+        for lot in json.loads(lots_path.read_text(encoding="utf-8")):
+            db.upsert_lot(lot)
+            lot_count += 1
+
+    db.close()
+    graph.close()
+    return {
+        "artists": len(merged),
+        "nodes": nodes,
+        "edges": edges,
+        "lots": lot_count,
+    }
+
+
+def cmd_init(args: argparse.Namespace) -> int:
+    config = load_config().ensure()
+    try:
+        result = _load_seed(config)
+    except (OSError, ValueError, KeyError) as exc:
+        print(f"init failed: {exc}", file=sys.stderr)
+        return 1
+    print(f"ArtScope home: {config.home}")
+    print(f"Database: {config.db_path}")
+    print(f"Seeded: {result}")
+    return 0
+
+
+def cmd_doctor(args: argparse.Namespace) -> int:
+    config = load_config()
+    print(f"artscope {__version__}")
+    print(f"home: {config.home}")
+    print(f"network: {'enabled' if config.enable_network else 'disabled'}")
+    print(f"llm: {'configured' if config.llm_base_url else 'not configured (templated narrative)'}")
+    print(f"neo4j: {'configured' if config.neo4j_uri else 'not configured (sqlite graph)'}")
+    print(f"mcp servers: {len(config.mcp_servers)}")
+    print("optional extras:")
+    for mod in ["httpx", "bs4", "pandas", "numpy", "statsmodels", "neo4j", "open_clip", "faiss"]:
+        try:
+            __import__(mod)
+            print(f"  {mod}: installed")
+        except ImportError:
+            print(f"  {mod}: not installed")
+    print("sources:")
+    for adapter in build_adapters(config):
+        print(f"  {adapter.name}: {adapter.status().value}")
+    return 0
+
+
+def cmd_sources(args: argparse.Namespace) -> int:
+    config = load_config()
+    for adapter in build_adapters(config):
+        print(f"{adapter.name}\t{adapter.status().value}")
+    return 0
+
+
+def cmd_public_data(args: argparse.Namespace) -> int:
+    if args.public_command == "status":
+        snapshot = public_data.load_snapshot()
+        print(f"retrieved_at: {snapshot['sources'].get('retrieved_at', 'unknown')}")
+        for source in public_data.source_catalog():
+            print(
+                f"{source.get('name')}\t{source.get('records', 0)} records\t"
+                f"{source.get('license')}"
+            )
+        for gap in public_data.collection_gaps():
+            print(f"gap: {gap}")
+        if not public_data.source_catalog():
+            print("no public snapshots found; run `artscope public-data refresh`")
+        return 0
+
+    if args.public_command == "refresh":
+        script = repo_root() / "scripts" / "fetch_public_data.py"
+        if not script.is_file():
+            print(
+                f"refresher not found: {script}\n"
+                "Run `python scripts/fetch_public_data.py` from a source checkout.",
+                file=sys.stderr,
+            )
+            return 1
+        command = [sys.executable, str(script), "--limit", str(args.limit)]
+        if args.artists:
+            command.extend(["--artists", args.artists])
+        return subprocess.run(command, check=False).returncode
+    return 0
+
+
+def cmd_skills(args: argparse.Namespace) -> int:
+    skills = discover_skills()
+    if args.skills_command == "list":
+        for s in skills:
+            print(f"{s.name}\t{s.description[:60]}")
+        if not skills:
+            print("no skills discovered")
+        return 0
+    if args.skills_command == "show":
+        target = next((s for s in skills if s.name == args.name), None)
+        if not target:
+            print(f"skill not found: {args.name}", file=sys.stderr)
+            return 1
+        print(target.body)
+        return 0
+    return 0
+
+
+def cmd_research(args: argparse.Namespace) -> int:
+    config = load_config()
+    if getattr(args, "offline", False):
+        config.enable_network = False
+    query = {
+        "artist": args.artist,
+        "window_months": args.window_months,
+        "limit": args.limit,
+    }
+    brief, run_id = run_pipeline(config, query)
+    if args.json:
+        print(json.dumps(brief.to_dict(), indent=2, default=str))
+    else:
+        print(render_markdown(brief))
+        print(f"\nrun_id: {run_id}")
+    return 0
+
+
+def cmd_watch(args: argparse.Namespace) -> int:
+    return cmd_research(argparse.Namespace(
+        artist=args.artist,
+        window_months=args.window_months,
+        limit=args.limit,
+        json=args.json,
+        offline=getattr(args, "offline", False),
+    ))
+
+
+def cmd_runs(args: argparse.Namespace) -> int:
+    config = load_config()
+    db = Database(config.db_path)
+    if args.runs_command == "list":
+        for row in db.list_runs():
+            print(f"{row['id']}\t{row['status']}\t{row['started_at']}\t{row['query_json'][:60]}")
+    elif args.runs_command == "show":
+        row = db.get_run(args.run_id)
+        if not row:
+            print(f"run not found: {args.run_id}", file=sys.stderr)
+            return 1
+        path = config.runs_dir / args.run_id / "brief.json"
+        brief = None
+        if path.is_file():
+            from artscope.models import Brief
+            try:
+                brief = Brief.from_dict(json.loads(path.read_text(encoding="utf-8")))
+            except (OSError, json.JSONDecodeError, TypeError, ValueError) as exc:
+                print(f"brief.json unreadable ({exc}); showing database row",
+                      file=sys.stderr)
+        if brief is not None:
+            print(render_markdown(brief))
+        else:
+            print(json.dumps(dict(row), indent=2, default=str))
+    db.close()
+    return 0
+
+
+def cmd_graph(args: argparse.Namespace) -> int:
+    config = load_config()
+    graph = get_graph_store(config.db_path)
+    if args.graph_command == "stats":
+        print(json.dumps(graph.stats()))
+    elif args.graph_command == "nodes":
+        for node in graph.all_nodes(args.type):
+            print(f"{node.id}\t{node.type}\t{node.label}")
+    graph.close()
+    return 0
+
+
+def cmd_review(args: argparse.Namespace) -> int:
+    config = load_config()
+    db = Database(config.db_path)
+    db.add_review(args.run_id, args.decision, args.note or "", utc_now())
+    db.close()
+    print(f"recorded review for {args.run_id}: {args.decision}")
+    return 0
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="artscope", description="ArtScope CLI")
+    parser.add_argument("--version", action="version", version=__version__)
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    sub.add_parser("init").set_defaults(func=cmd_init)
+    sub.add_parser("doctor").set_defaults(func=cmd_doctor)
+
+    p_src = sub.add_parser("sources")
+    src_sub = p_src.add_subparsers(dest="sources_command", required=True)
+    src_sub.add_parser("status")
+    p_src.set_defaults(func=cmd_sources)
+
+    p_public = sub.add_parser(
+        "public-data", help="inspect or refresh bundled open public records"
+    )
+    public_sub = p_public.add_subparsers(dest="public_command", required=True)
+    public_sub.add_parser("status")
+    p_refresh = public_sub.add_parser("refresh")
+    p_refresh.add_argument("--limit", type=int, default=8)
+    p_refresh.add_argument("--artists", default="")
+    p_public.set_defaults(func=cmd_public_data)
+
+    p_skills = sub.add_parser("skills")
+    skills_sub = p_skills.add_subparsers(dest="skills_command", required=True)
+    skills_sub.add_parser("list")
+    show = skills_sub.add_parser("show")
+    show.add_argument("name")
+    p_skills.set_defaults(func=cmd_skills)
+
+    def _add_research_args(p: argparse.ArgumentParser) -> None:
+        p.add_argument("--artist", required=True)
+        p.add_argument("--window-months", type=int, default=24)
+        p.add_argument("--limit", type=int, default=50)
+        p.add_argument("--json", action="store_true")
+        p.add_argument("--offline", action="store_true",
+                       help="disable all network adapters for this run")
+
+    p_research = sub.add_parser("research")
+    research_sub = p_research.add_subparsers(dest="research_command", required=True)
+    p_artist = research_sub.add_parser("artist")
+    _add_research_args(p_artist)
+    p_research.set_defaults(func=cmd_research)
+
+    p_watch = sub.add_parser("watch")
+    _add_research_args(p_watch)
+    p_watch.set_defaults(func=cmd_watch)
+
+    p_runs = sub.add_parser("runs")
+    runs_sub = p_runs.add_subparsers(dest="runs_command", required=True)
+    runs_sub.add_parser("list")
+    show_run = runs_sub.add_parser("show")
+    show_run.add_argument("--run-id", required=True)
+    p_runs.set_defaults(func=cmd_runs)
+
+    p_graph = sub.add_parser("graph")
+    graph_sub = p_graph.add_subparsers(dest="graph_command", required=True)
+    graph_sub.add_parser("stats")
+    nodes = graph_sub.add_parser("nodes")
+    nodes.add_argument("--type")
+    p_graph.set_defaults(func=cmd_graph)
+
+    p_review = sub.add_parser("review")
+    review_sub = p_review.add_subparsers(dest="review_command", required=True)
+    add = review_sub.add_parser("add")
+    add.add_argument("--run-id", required=True)
+    add.add_argument("--decision", required=True)
+    add.add_argument("--note")
+    p_review.set_defaults(func=cmd_review)
+
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    return int(args.func(args))

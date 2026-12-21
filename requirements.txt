@@ -1,0 +1,136 @@
+# ============================================================================
+# ArtScope — requirements.txt
+# ============================================================================
+#
+# IMPORTANT: ArtScope's core pipeline runs with the Python standard library
+# alone. Nothing in this file is required for:
+#
+#   artscope init
+#   artscope research artist --artist "Hilma af Klint"
+#   artscope runs list
+#   artscope runs show --run-id <id>
+#   artscope graph stats
+#   artscope review add --run-id <id> --decision hold
+#
+# Every dependency below is an OPTIONAL overlay. Missing extras degrade
+# gracefully into recorded `coverage_gaps` rather than failures — see
+# AGENTS.md §3 and docs/architecture.md.
+#
+# If you just want to try ArtScope, run:
+#     pip install -r requirements.txt
+# and nothing will be installed. Then:
+#     pip install -e ".[net]"        # for live auction sources
+#     pip install -e ".[analytics]"  # for hedonic regression extras
+#     pip install -e ".[graph]"      # for Neo4j backend
+#     pip install -e ".[vision]"     # for visual similarity
+#     pip install -e ".[agents]"     # for LangGraph orchestration
+#
+# Or, to install everything at once:
+#     pip install -r requirements-all.txt
+#
+# The pinned versions below are the tested set for the ArtScope 0.1 release.
+# They are not installed unless you uncomment the corresponding group, and
+# the `.# extras` path in pyproject.toml remains the canonical way to install
+# them. This file exists so CI, containers, and downstream packagers have a
+# single pinned reference.
+# ============================================================================
+
+
+# ----------------------------------------------------------------------------
+# CORE (required)
+# ----------------------------------------------------------------------------
+# Intentionally empty. The pipeline uses only:
+#   sqlite3, json, csv, hashlib, unicodedata, urllib, subprocess, argparse,
+#   dataclasses, pathlib, math, time, uuid, re, tempfile, unittest
+# All of these ship with CPython 3.10+.
+#
+# Do not add a dependency here. If a feature genuinely requires a third-party
+# package, it belongs in one of the optional groups below and must be documented
+# as a coverage gap when absent.
+# ----------------------------------------------------------------------------
+
+
+# ----------------------------------------------------------------------------
+# NET — live auction sources (Sotheby's GraphQL, Christie's HTML probe)
+# ----------------------------------------------------------------------------
+# Install with:  pip install -e ".[net]"
+# Missing behavior: all live adapters record `blocked: httpx not installed` or
+# `blocked: beautifulsoup4 not installed` as coverage gaps. The local seed
+# dataset and offline pipeline continue to work.
+#
+# httpx>=0.27.0,<0.29.0
+# beautifulsoup4>=4.12.3,<5.0.0
+
+
+# ----------------------------------------------------------------------------
+# BROWSER — headless automation for session-gated pages and evidence bundles
+# ----------------------------------------------------------------------------
+# Install with:  pip install -e ".[browser]"
+# After install, run once:  python -m playwright install chromium
+# Missing behavior: Playwright-based evidence capture is skipped; static
+# requests (httpx) remain the only fetch path.
+#
+# playwright>=1.44.0,<1.50.0
+
+
+# ----------------------------------------------------------------------------
+# ANALYTICS — optional faster/richer numeric stack
+# ----------------------------------------------------------------------------
+# Install with:  pip install -e ".[analytics]"
+# The hedonic regression in src/artscope/valuation/ uses a pure-Python
+# Gaussian elimination solver (`valuation/linalg.py`) so the project never
+# needs numpy for its default pipeline. Installing these unlocks:
+#   - larger comparable sets without slowdown
+#   - `statsmodels` OLS for diagnostic output and standard errors
+#   - `pandas` for ad-hoc comparable-set exploration in notebooks
+# Missing behavior: the pure-Python solver handles everything; results are
+# identical to three significant figures on the seed dataset.
+#
+# numpy>=1.26.4,<2.2.0
+# pandas>=2.2.2,<2.3.0
+# statsmodels>=0.14.2,<0.15.0
+
+
+# ----------------------------------------------------------------------------
+# GRAPH — Neo4j provenance backend (optional; SQLite graph is the default)
+# ----------------------------------------------------------------------------
+# Install with:  pip install -e ".[graph]"
+# Requires a running Neo4j instance and ARTSCOPE_NEO4J_URI + credentials in
+# the environment (see .env.example). The SQLite graph store
+# (`src/artscope/graph/store.py`) remains the source of truth for local runs;
+# Neo4j is a mirror for graph-query heavy exploration.
+# Missing behavior: `get_graph_store` returns the SQLite store; Neo4j
+# configuration is reported as `neo4j: driver not installed` in `doctor`.
+#
+# neo4j>=5.20.0,<6.0.0
+
+
+# ----------------------------------------------------------------------------
+# VISION — visual similarity for the Curator agent
+# ----------------------------------------------------------------------------
+# Install with:  pip install -e ".[vision]"
+# Optional heavy stack. Used only by `skills/curator-discovery/SKILL.md`.
+# OpenCLIP provides image/text embeddings; FAISS gives a local vector index.
+# Missing behavior: curator discovery falls back to pure graph adjacency
+# (influence edges and shared movement). The art-historical argument is
+# still produced and cited.
+#
+# open-clip-torch>=2.24.0,<3.0.0
+# faiss-cpu>=1.8.0,<2.0.0
+# torch>=2.2.0  # pulled in transitively by open-clip-torch
+
+
+# ----------------------------------------------------------------------------
+# AGENTS — LangGraph orchestration (optional)
+# ----------------------------------------------------------------------------
+# Install with:  pip install -e ".[agents]"
+# The default orchestrator in `src/artscope/agents/orchestrator.py` is a
+# deterministic sequential pipeline with explicit typed state — no external
+# framework required. LangGraph becomes useful when you want:
+#   - conditional routing between agents (e.g. skip Valuation when provenance
+#     flags are present)
+#   - checkpointed resume of interrupted runs
+#   - parallel fan-out to multiple source adapters
+# Missing behavior: the sequential orchestrator runs unchanged.
+#
+# langgraph>=0.2.0,<0.4.0

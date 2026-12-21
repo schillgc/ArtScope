@@ -1,0 +1,20 @@
+# ============================================================================
+# ArtScope — constraints.txt
+# Exact versions validated against the 0.1 release. Pass with:
+#     pip install -r requirements-all.txt -c constraints.txt
+# ============================================================================
+
+httpx==0.28.1
+beautifulsoup4==4.12.3
+playwright==1.49.1
+numpy==2.1.3
+pandas==2.2.3
+statsmodels==0.14.4
+neo4j==5.26.0
+open-clip-torch==2.29.0
+faiss-cpu==1.9.0
+langgraph==0.2.60
+pytest==8.3.4
+pytest-cov==6.0.0
+ruff==0.6.9
+mypy==1.13.0

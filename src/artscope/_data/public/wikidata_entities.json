@@ -1,0 +1,116 @@
+[
+  {
+    "source": "wikidata",
+    "artist": "Hilma af Klint",
+    "qid": "Q436267",
+    "label": "Hilma af Klint",
+    "description": "Swedish artist (1862–1944)",
+    "birth": "+1862-10-26T00:00:00Z",
+    "death": "+1944-10-21T00:00:00Z",
+    "movement_qids": [
+      "Q128115"
+    ],
+    "influenced_by_qids": [],
+    "country_qids": [
+      "Q34"
+    ],
+    "image_url": "Hilma-af-Klint-uncropped.jpg",
+    "wikipedia_url": "https://en.wikipedia.org/wiki/Hilma_af_Klint",
+    "source_url": "https://www.wikidata.org/wiki/Q436267",
+    "license": "CC0 (Wikidata)",
+    "retrieved_at": "2026-12-20T09:54:41Z",
+    "movement_labels": [
+      "abstract art"
+    ],
+    "influenced_by_labels": [],
+    "country_labels": [
+      "Sweden"
+    ]
+  },
+  {
+    "source": "wikidata",
+    "artist": "Alma Thomas",
+    "qid": "Q4733608",
+    "label": "Alma Thomas",
+    "description": "American painter and art educator (1891-1978)",
+    "birth": "+1891-09-22T00:00:00Z",
+    "death": "+1978-02-24T00:00:00Z",
+    "movement_qids": [
+      "Q177725",
+      "Q1164982",
+      "Q7971736"
+    ],
+    "influenced_by_qids": [],
+    "country_qids": [
+      "Q30"
+    ],
+    "image_url": "Portrait of a Lady (Alma Thomas).jpg",
+    "wikipedia_url": "https://en.wikipedia.org/wiki/Alma_Thomas",
+    "source_url": "https://www.wikidata.org/wiki/Q4733608",
+    "license": "CC0 (Wikidata)",
+    "retrieved_at": "2026-12-20T09:54:41Z",
+    "movement_labels": [
+      "abstract expressionism",
+      "Color Field",
+      "Washington Color School"
+    ],
+    "influenced_by_labels": [],
+    "country_labels": [
+      "United States"
+    ]
+  },
+  {
+    "source": "wikidata",
+    "artist": "Remedios Varo",
+    "qid": "Q235275",
+    "label": "Remedios Varo",
+    "description": "Spanish painter (1908–1963)",
+    "birth": "+1908-12-15T00:00:00Z",
+    "death": "+1963-10-08T00:00:00Z",
+    "movement_qids": [
+      "Q39427"
+    ],
+    "influenced_by_qids": [],
+    "country_qids": [
+      "Q29"
+    ],
+    "image_url": "",
+    "wikipedia_url": "https://en.wikipedia.org/wiki/Remedios_Varo",
+    "source_url": "https://www.wikidata.org/wiki/Q235275",
+    "license": "CC0 (Wikidata)",
+    "retrieved_at": "2026-12-20T09:54:41Z",
+    "movement_labels": [
+      "surrealism"
+    ],
+    "influenced_by_labels": [],
+    "country_labels": [
+      "Spain"
+    ]
+  },
+  {
+    "source": "wikidata",
+    "artist": "Sadequain",
+    "qid": "Q732347",
+    "label": "Sadequain",
+    "description": "Pakistani calligrapher (1923-1987)",
+    "birth": "+1923-06-30T00:00:00Z",
+    "death": "+1987-02-10T00:00:00Z",
+    "movement_qids": [],
+    "influenced_by_qids": [],
+    "country_qids": [
+      "Q843",
+      "Q129286"
+    ],
+    "image_url": "",
+    "wikipedia_url": "https://en.wikipedia.org/wiki/Sadequain",
+    "source_url": "https://www.wikidata.org/wiki/Q732347",
+    "license": "CC0 (Wikidata)",
+    "retrieved_at": "2026-12-20T09:54:41Z",
+    "movement_labels": [],
+    "influenced_by_labels": [],
+    "country_labels": [
+      "Pakistan",
+      "British Raj"
+    ]
+  }
+]
