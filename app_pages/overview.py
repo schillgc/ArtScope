@@ -140,7 +140,7 @@ else:
                         st.image(img)
                 st.markdown(f"**{text(item.get('artist'))}**")
                 st.caption(short_text(item.get("title"), 70))
-                st.markdown(f"{usd(item.get('asking_price_usd'))} Â· ROI {_score(roi.get('score')):g}/100")
+                st.markdown(f"{usd(item.get('asking_price_usd'))} · ROI {_score(roi.get('score')):g}/100")
                 st.caption(roi_gap_label(roi.get("gap_pct")))
                 url = text(item.get("source_url"), "")
                 if url.startswith(("http://", "https://")):
