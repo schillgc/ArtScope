@@ -261,9 +261,30 @@ for index, item in enumerate(listings[: min(8, len(listings))], start=1):
             st.caption(text(item.get("scoring_method"), "No scoring method recorded."))
 
         st.markdown("**Where, when, and how to purchase**")
-        st.table(purchase_frame(item))
-        st.markdown("**Evidence and exact source trail**")
-        st.table(evidence_rows(item.get("evidence")))
+        # Display purchase frame as markdown to avoid pyarrow dependency
+        # st.table requires pyarrow which is unavailable on Python 3.15/arm64
+        pf = purchase_frame(item)
+        if isinstance(pf, pd.DataFrame) and len(pf) > 0:
+            # Build markdown table
+            md = "| Step | Detail |\n"
+            md += "|------|--------|\n"
+            for _, row in pf.iterrows():
+                md += f"| {row['Step']} | {row['Detail']} |\n"
+            st.markdown(md)
+        else:
+            st.info("No purchase information available.", icon=":material/info:")
+        # Display evidence rows as markdown to avoid pyarrow dependency
+        # st.table requires pyarrow which is unavailable on Python 3.15/arm64
+        er = evidence_rows(item.get("evidence"))
+        if isinstance(er, pd.DataFrame) and len(er) > 0:
+            # Build markdown table
+            md2 = "| Claim | Source | Retrieved | Access |\n"
+            md2 += "|-------|--------|-----------|--------|\n"
+            for _, row in er.iterrows():
+                md2 += f"| {row['Claim']} | {row['Source']} | {row['Retrieved']} | {row['Access']} |\n"
+            st.markdown(md2)
+        else:
+            st.info("No evidence available.", icon=":material/info:")
         with st.expander("Art-historical and evidence note", icon=":material/school:"):
             st.write(text(item.get("art_historical_note"), "No note recorded."))
         st.markdown("**What is still unknown**")
