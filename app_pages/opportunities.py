@@ -196,7 +196,19 @@ for index, item in enumerate(listings[: min(6, len(listings))], start=1):
                     st.markdown(f"- {gap}")
 
 with st.expander("Live sources and named limits", icon=":material/info:"):
-    st.dataframe(live_source_frame(feed.get("sources")), hide_index=True, width="stretch")
+    # Display live sources as markdown table to avoid pyarrow dependency
+    # st.dataframe requires pyarrow which is unavailable on Python 3.15/arm64
+    sources_df = live_source_frame(feed.get("sources"))
+    if isinstance(sources_df, pd.DataFrame) and len(sources_df) > 0:
+        # Build markdown table
+        md = "| Source | Role | Status | Retrieved | URL |\n"
+        md += "|--------|------|--------|-----------|-----|\n"
+        for _, row in sources_df.iterrows():
+            url = row["URL"]
+            md += f"| {row['Source']} | {row['Role']} | {row['Status']} | {row['Retrieved']} | [link]({url}) |\n"
+        st.markdown(md)
+    else:
+        st.info("No live sources available.", icon=":material/info:")
     for gap in _list(feed.get("coverage_gaps")):
         st.markdown(f"- {gap}")
 
