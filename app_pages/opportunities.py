@@ -164,7 +164,17 @@ for index, item in enumerate(listings[: min(6, len(listings))], start=1):
                 st.caption(text(roi.get("method"), "No ROI method recorded."))
             with d2:
                 st.markdown("**Live comparable benchmark**")
-                st.table(benchmark_frame(_dict(item.get("benchmark")), roi))
+                # Display benchmark frame as markdown to avoid pyarrow dependency
+                # st.table requires pyarrow which is unavailable on Python 3.15/arm64
+                bf = benchmark_frame(_dict(item.get("benchmark")), roi)
+                if isinstance(bf, pd.DataFrame) and len(bf) > 0:
+                    md = "| Measure | Value |\n"
+                    md += "|---------|-------|\n"
+                    for _, row in bf.iterrows():
+                        md += f"| {row['Measure']} | {row['Value']} |\n"
+                    st.markdown(md)
+                else:
+                    st.info("No benchmark data available.", icon=":material/info:")
             st.markdown("**Where, when, and how to purchase**")
             st.table(purchase_frame(item))
             with st.expander("Evidence, narrative, and gaps"):
