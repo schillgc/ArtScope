@@ -176,7 +176,18 @@ for index, item in enumerate(listings[: min(6, len(listings))], start=1):
                 else:
                     st.info("No benchmark data available.", icon=":material/info:")
             st.markdown("**Where, when, and how to purchase**")
-            st.table(purchase_frame(item))
+            # Display purchase frame as markdown to avoid pyarrow dependency
+            # st.table requires pyarrow which is unavailable on Python 3.15/arm64
+            pf = purchase_frame(item)
+            if isinstance(pf, pd.DataFrame) and len(pf) > 0:
+                # Build markdown table
+                md = "| Step | Detail |\n"
+                md += "|------|--------|\n"
+                for _, row in pf.iterrows():
+                    md += f"| {row['Step']} | {row['Detail']} |\n"
+                st.markdown(md)
+            else:
+                st.info("No purchase information available.", icon=":material/info:")
             with st.expander("Evidence, narrative, and gaps"):
                 for caveat in _list(roi.get("caveats"))[:5]:
                     st.caption(f"Caveat: {caveat}")
