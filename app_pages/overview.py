@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import Any
 
+import pandas as pd
+
 import streamlit as st
 
 from ui.data import load_live_buy_now
@@ -113,7 +115,17 @@ else:
             st.markdown("**Why this is ranked here**")
             st.write(short_text(top.get("why"), 760))
             with st.expander("Where, when, and how to purchase", expanded=True, icon=":material/shopping_cart:"):
-                st.table(purchase_frame(top))
+                # Display purchase info using markdown to avoid pyarrow dependency
+                # st.table requires pyarrow which is unavailable on Python 3.15/arm64
+                pf = purchase_frame(top)
+                if isinstance(pf, pd.DataFrame) and len(pf) > 0:
+                    # Build a simple Markdown table
+                    md = "| Step | Detail |\n|------|--------|\n"
+                    for _, row in pf.iterrows():
+                        md += f"| {row['Step']} | {row['Detail']} |\n"
+                    st.markdown(md)
+                else:
+                    st.info("No purchase information available.", icon=":material/info:")
                 st.caption("Use the seller's own checkout. ArtScope never takes payment, places orders, or guarantees stock.")
 
     st.markdown("#### Other live opportunities")
