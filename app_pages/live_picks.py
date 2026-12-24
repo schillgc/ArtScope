@@ -171,7 +171,24 @@ else:
     st.info("No live opportunities available.", icon=":material/info:")
 chart_score = "ROI score" if rank_label == "ROI evidence" else "Value score"
 chart_name = "ROI signal" if rank_label == "ROI evidence" else "Value score"
-st.echarts_chart(live_listing_chart_spec(frame.head(min(12, len(frame))), chart_score, chart_name), height=360)
+# Display top listings as markdown table to avoid pyarrow dependency
+# st.echarts_chart internally requires pyarrow which is unavailable on Python 3.15/arm64
+top_n = min(12, len(frame))
+if top_n > 0:
+    top_frame = frame.head(top_n)
+    md = "| Rank | Artist | Title | ROI score | Value score |\n"
+    md += "|-------|--------|-------|----------|------------|\n"
+    for _, row in top_frame.iterrows():
+        md += (
+            f"| {int(row.get('Rank', 0))} | "
+            f"{text(row.get('Artist'), '')} | "
+            f"{short_text(row.get('Title'), 30)} | "
+            f"{_score(row.get('ROI score')):.1f} | "
+            f"{_score(row.get('Value score')):.1f} |\n"
+        )
+    st.markdown(md)
+else:
+    st.info("No live opportunities available.", icon=":material/info:")
 st.caption(f"Source: {text(feed.get('source_label'))}. Retrieved {human_time(feed.get('retrieved_at'))}. Asking prices can change or sell at any time.")
 
 st.subheader("Why these are the strongest live opportunities", anchor=False, icon=":material/fact_check:")
