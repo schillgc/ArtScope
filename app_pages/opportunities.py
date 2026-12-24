@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import Any
 
+import pandas as pd
+
 import streamlit as st
 
 from ui.data import load_live_buy_now
@@ -99,19 +101,26 @@ with st.container(horizontal=True):
 
 st.subheader("Ranked live opportunities", anchor=False, icon=":material/leaderboard:")
 frame = live_listing_frame(listings)
-st.dataframe(
-    frame,
-    hide_index=True,
-    width="stretch",
-    height=420,
-    column_config={
-        "Asking price": st.column_config.NumberColumn("Asking price", format="$%.0f"),
-        "ROI score": st.column_config.ProgressColumn("ROI score", min_value=0, max_value=100, format="%.1f"),
-        "Value score": st.column_config.ProgressColumn("Value score", min_value=0, max_value=100, format="%.1f"),
-        "Listing": st.column_config.LinkColumn("Listing", display_text="Open seller page"),
-        "Why this score": st.column_config.TextColumn("Why this score", width="large"),
-    },
-)
+# Display as markdown table to avoid pyarrow dependency
+# st.dataframe requires pyarrow which is unavailable on Python 3.15/arm64
+if isinstance(frame, pd.DataFrame) and len(frame) > 0:
+    # Build markdown table
+    md = "| Rank | Artist | Title | Type | Asking price | ROI score | Value score | Signal |\n"
+    md += "|-------|--------|-------|------|-------------|-----------|-------------|--------|\n"
+    for _, row in frame.iterrows():
+        md += (
+            f"| {int(row.get('Rank', 0))} | "
+            f"{text(row.get('Artist'), '')} | "
+            f"{short_text(row.get('Title'), 40)} | "
+            f"{text(row.get('Type'), '')} | "
+            f"{usd(row.get('Asking price'))} | "
+            f"{_score(row.get('ROI score')):.1f} | "
+            f"{_score(row.get('Value score')):.1f} | "
+            f"{text(row.get('Signal'), '')} |\n"
+        )
+    st.markdown(md)
+else:
+    st.info("No live opportunities available.", icon=":material/info:")
 
 st.subheader("Purchase-ready evidence cards", anchor=False, icon=":material/fact_check:")
 for index, item in enumerate(listings[: min(6, len(listings))], start=1):
@@ -141,7 +150,17 @@ for index, item in enumerate(listings[: min(6, len(listings))], start=1):
             d1, d2 = st.columns(2)
             with d1:
                 st.markdown("**ROI math**")
-                st.dataframe(roi_breakdown_frame(roi), hide_index=True, width="stretch")
+                # Display ROI breakdown as markdown to avoid pyarrow dependency
+                # st.dataframe requires pyarrow which is unavailable on Python 3.15/arm64
+                brf = roi_breakdown_frame(roi)
+                if isinstance(brf, pd.DataFrame) and len(brf) > 0:
+                    md = "| Criterion | Points | Maximum |\n"
+                    md += "|-----------|--------|---------|\n"
+                    for _, r in brf.iterrows():
+                        md += f"| {r['Criterion']} | {r['Points']} | {r['Maximum']} |\n"
+                    st.markdown(md)
+                else:
+                    st.info("No ROI breakdown data.", icon=":material/info:")
                 st.caption(text(roi.get("method"), "No ROI method recorded."))
             with d2:
                 st.markdown("**Live comparable benchmark**")
