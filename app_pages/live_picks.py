@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import Any
 
+import pandas as pd
+
 import streamlit as st
 
 from ui.data import load_live_buy_now
@@ -147,20 +149,26 @@ st.caption("Type leaders come from the full retrieved set, not only the global t
 
 st.subheader("Ranked list with visible math", anchor=False, icon=":material/leaderboard:")
 frame = live_listing_frame(listings)
-st.dataframe(
-    frame,
-    hide_index=True,
-    width="stretch",
-    height=440,
-    column_config={
-        "Rank": st.column_config.NumberColumn("Rank", width="small"),
-        "Asking price": st.column_config.NumberColumn("Asking price", format="$%.0f"),
-        "ROI score": st.column_config.ProgressColumn("ROI score", min_value=0, max_value=100, format="%.1f"),
-        "Value score": st.column_config.ProgressColumn("Value score", min_value=0, max_value=100, format="%.1f"),
-        "Listing": st.column_config.LinkColumn("Listing", display_text="Open seller page"),
-        "Why this score": st.column_config.TextColumn("Why this score", width="large"),
-    },
-)
+# Display as markdown table to avoid pyarrow dependency
+# st.dataframe requires pyarrow which is unavailable on Python 3.15/arm64
+if isinstance(frame, pd.DataFrame) and len(frame) > 0:
+    # Build markdown table
+    md = "| Rank | Artist | Title | Type | Asking price | ROI score | Value score | Signal |\n"
+    md += "|-------|--------|-------|------|-------------|-----------|-------------|--------|\n"
+    for _, row in frame.iterrows():
+        md += (
+            f"| {int(row.get('Rank', 0))} | "
+            f"{text(row.get('Artist'), '')} | "
+            f"{short_text(row.get('Title'), 40)} | "
+            f"{text(row.get('Type'), '')} | "
+            f"{usd(row.get('Asking price'))} | "
+            f"{_score(row.get('ROI score')):.1f} | "
+            f"{_score(row.get('Value score')):.1f} | "
+            f"{text(row.get('Signal'), '')} |\n"
+        )
+    st.markdown(md)
+else:
+    st.info("No live opportunities available.", icon=":material/info:")
 chart_score = "ROI score" if rank_label == "ROI evidence" else "Value score"
 chart_name = "ROI signal" if rank_label == "ROI evidence" else "Value score"
 st.echarts_chart(live_listing_chart_spec(frame.head(min(12, len(frame))), chart_score, chart_name), height=360)
@@ -194,15 +202,45 @@ for index, item in enumerate(listings[: min(8, len(listings))], start=1):
         d1, d2 = st.columns(2)
         with d1:
             st.markdown("**ROI math and caveats**")
-            st.dataframe(roi_breakdown_frame(roi), hide_index=True, width="stretch")
+            # Display ROI breakdown as markdown to avoid pyarrow dependency
+            # st.dataframe requires pyarrow which is unavailable on Python 3.15/arm64
+            brf = roi_breakdown_frame(roi)
+            if isinstance(brf, pd.DataFrame) and len(brf) > 0:
+                md = "| Criterion | Points | Maximum |\n"
+                md += "|-----------|--------|---------|\n"
+                for _, r in brf.iterrows():
+                    md += f"| {r['Criterion']} | {r['Points']} | {r['Maximum']} |\n"
+                st.markdown(md)
+            else:
+                st.info("No ROI breakdown data.", icon=":material/info:")
             st.caption(text(roi.get("method"), "No ROI method recorded."))
             for caveat in _list(roi.get("caveats")):
                 st.caption(f"Caveat: {caveat}")
         with d2:
             st.markdown("**Live comparable benchmark**")
-            st.table(benchmark_frame(_dict(item.get("benchmark")), roi))
+            # Display benchmark frame as markdown to avoid pyarrow dependency
+            # st.table requires pyarrow which is unavailable on Python 3.15/arm64
+            bf = benchmark_frame(_dict(item.get("benchmark")), roi)
+            if isinstance(bf, pd.DataFrame) and len(bf) > 0:
+                md = "| Measure | Value |\n"
+                md += "|---------|-------|\n"
+                for _, row in bf.iterrows():
+                    md += f"| {row['Measure']} | {row['Value']} |\n"
+                st.markdown(md)
+            else:
+                st.info("No benchmark data available.", icon=":material/info:")
             st.markdown("**Listing-quality math**")
-            st.dataframe(score_breakdown_frame(_dict(item.get("score_breakdown"))), hide_index=True, width="stretch")
+            # Display score breakdown as markdown to avoid pyarrow dependency
+            # st.dataframe requires pyarrow which is unavailable on Python 3.15/arm64
+            sbf = score_breakdown_frame(_dict(item.get("score_breakdown")))
+            if isinstance(sbf, pd.DataFrame) and len(sbf) > 0:
+                md2 = "| Criterion | Points | Maximum |\n"
+                md2 += "|-----------|--------|---------|\n"
+                for _, r in sbf.iterrows():
+                    md2 += f"| {r['Criterion']} | {r['Points']} | {r['Maximum']} |\n"
+                st.markdown(md2)
+            else:
+                st.info("No score breakdown data available.", icon=":material/info:")
             st.caption(text(item.get("scoring_method"), "No scoring method recorded."))
 
         st.markdown("**Where, when, and how to purchase**")
@@ -221,7 +259,19 @@ for index, item in enumerate(listings[: min(8, len(listings))], start=1):
         st.caption(f"Price retrieved {human_time(item.get('retrieved_at'))}. Availability is not guaranteed until checkout.")
 
 with st.expander("Live sources and named coverage gaps", icon=":material/info:"):
-    st.dataframe(live_source_frame(feed.get("sources")), hide_index=True, width="stretch")
+    # Display live sources as markdown table to avoid pyarrow dependency
+    # st.dataframe requires pyarrow which is unavailable on Python 3.15/arm64
+    sources_df = live_source_frame(feed.get("sources"))
+    if isinstance(sources_df, pd.DataFrame) and len(sources_df) > 0:
+        # Build markdown table
+        md = "| Source | Role | Status | Retrieved | URL |\n"
+        md += "|--------|------|--------|-----------|-----|\n"
+        for _, row in sources_df.iterrows():
+            url = row["URL"]
+            md += f"| {row['Source']} | {row['Role']} | {row['Status']} | {row['Retrieved']} | [link]({url}) |\n"
+        st.markdown(md)
+    else:
+        st.info("No live sources available.", icon=":material/info:")
     st.markdown("**Limits and named coverage gaps**")
     for gap in _list(feed.get("coverage_gaps")):
         st.markdown(f"- {gap}")
