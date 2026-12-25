@@ -7,7 +7,7 @@
 | Christie's sold lots | `public_access` | none | yes (network on) | Best-effort HTML probe; rate-limited |
 | MCP stdio servers (Phillips, Bonhams, etc.) | `public_access` | varies per server | yes, opt-in | Configure with `ARTSCOPE_MCP_SERVERS` |
 | Neo4j provenance graph | `licensed_access` | optional | planned mirror | Local SQLite fallback always available |
-| Getty Vocabularies | `public_access` | none | planned | Open linked data; no adapter yet |
+| Getty Vocabularies (ULAN/AAT) | `public_access` | none | yes (network on) | Keyless SPARQL LOD client (`src/artscope/sources/getty.py`), ODC-By 1.0 |
 
 Access status values: `public_access`, `auth_required`, `licensed_access`,
 `blocked`, `price_hidden`, `local_seed`.

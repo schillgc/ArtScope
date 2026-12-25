@@ -105,6 +105,13 @@ class GenericMCPAdapter:
                 proc.wait(timeout=3)
             except Exception:  # noqa: BLE001
                 proc.kill()
+            finally:
+                for stream in (proc.stdin, proc.stdout):
+                    if stream is not None:
+                        try:
+                            stream.close()
+                        except Exception:  # noqa: BLE001
+                            pass
 
         content = (resp.get("result") or {}).get("content") or []
         raw: list[dict[str, Any]] = []

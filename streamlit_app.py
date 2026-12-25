@@ -26,14 +26,7 @@ st.set_page_config(
 
 # PIL may fail to load _imaging DLL on some environments
 try:
-    from PIL import Image
-    _PIL_AVAILABLE = True
-except ImportError:
-    _PIL_AVAILABLE = False
-
-# PIL may fail to load _imaging DLL on some environments
-try:
-    from PIL import Image
+    from PIL import Image  # noqa: F401
     _PIL_AVAILABLE = True
 except ImportError:
     _PIL_AVAILABLE = False

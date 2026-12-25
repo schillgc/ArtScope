@@ -8,6 +8,7 @@ from typing import Any
 import streamlit as st
 
 from artscope.config import load_config
+from artscope.ledger import diff_observations, summarize_ledger
 from ui.data import ledger_export_csv, ledger_export_json, load_ledger_observations
 from ui.theme import hero, inject_style
 
@@ -123,6 +124,8 @@ with format_note_col:
         width="stretch",
     )
 
+summary = summarize_ledger(filtered)
+changes = diff_observations(filtered)
 total_pages = max(1, (len(filtered) + int(page_size) - 1) // int(page_size))
 current_page = max(1, min(total_pages, int(st.session_state.get("ledger_page", 1))))
 st.session_state["ledger_page"] = current_page
@@ -131,7 +134,32 @@ page_rows = filtered[start:start + int(page_size)]
 with st.container(horizontal=True):
     st.metric("Stored observations", len(observations), border=True)
     st.metric("Matching", len(filtered), border=True)
+    st.metric("Unique works", summary["unique_opportunities"], border=True)
+    st.metric("Detected changes", summary["detected_changes"], border=True)
     st.metric("With anomaly flags", sum(bool(row.get("anomaly_flags")) for row in page_rows), border=True)
+
+if changes:
+    with st.expander(f"Observed changes ({len(changes)})", expanded=False, icon=":material/compare_arrows:"):
+        for delta in changes[:20]:
+            ask_delta = delta.get("asking_delta_usd")
+            ask_part = (
+                f"ask {_money(delta.get('previous_asking_price_usd'))} → {_money(delta.get('asking_price_usd'))} "
+                f"({ask_delta:+,.0f} USD, {delta.get('asking_delta_pct'):+.2f}%)"
+                if ask_delta is not None and delta.get("asking_delta_pct") is not None
+                else f"ask {_money(delta.get('asking_price_usd'))}"
+            )
+            extras: list[str] = []
+            if delta.get("new_anomaly_flags"):
+                extras.append("new flags: " + ", ".join(delta["new_anomaly_flags"]))
+            if delta.get("cleared_anomaly_flags"):
+                extras.append("cleared flags: " + ", ".join(delta["cleared_anomaly_flags"]))
+            if delta.get("previous_liquidity") != delta.get("liquidity"):
+                extras.append(f"liquidity {delta.get('previous_liquidity')} → {delta.get('liquidity')}")
+            detail = f" · {'; '.join(extras)}" if extras else ""
+            st.markdown(
+                f"- **{delta['artist']} — {delta['title']}** ({delta['previous_observed_at']} → "
+                f"{delta['observed_at']}): {ask_part}{detail}"
+            )
 
 prev_col, page_col, next_col = st.columns([1, 2, 1])
 with prev_col:

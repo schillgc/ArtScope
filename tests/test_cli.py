@@ -48,6 +48,25 @@ class TestCli(unittest.TestCase):
             self.assertIn("Adjacent artists", shown)
             self.assertIn("Art history", shown)
 
+            verified = json.loads(run("runs", "verify", "--run-id", run_id))
+            self.assertTrue(verified["valid"])
+
+            audit_out = json.loads(run("graph", "audit", "--artwork-id", "artwork:seed-hilma af klint"))
+            self.assertIn("checked_databases", audit_out)
+
+            getty_out = json.loads(run("getty", "lookup", "--name", "Rembrandt", "--offline"))
+            self.assertEqual(getty_out["access_status"], "blocked")
+
+            ledger_stats = json.loads(run("ledger", "stats"))
+            self.assertEqual(ledger_stats["total_observations"], 0)
+            self.assertEqual(json.loads(run("ledger", "changes")), [])
+
+            export_file = Path(tmp) / "ledger.csv"
+            self.assertIn("exported 0 observation(s)", run(
+                "ledger", "export", "--format", "csv", "--output", str(export_file),
+            ))
+            self.assertTrue(export_file.is_file())
+
             self.assertIn(
                 "recorded review",
                 run("review", "add", "--run-id", run_id, "--decision", "hold"),

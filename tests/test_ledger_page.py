@@ -1,3 +1,4 @@
+import importlib.util
 from pathlib import Path
 from datetime import date
 import os
@@ -5,13 +6,16 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from streamlit.testing.v1 import AppTest
-
 from artscope.db import Database
 
+HAS_STREAMLIT = importlib.util.find_spec("streamlit") is not None
 
+
+@unittest.skipUnless(HAS_STREAMLIT, "streamlit is not installed (pip install 'artscope[ui]')")
 class TestLedgerPage(unittest.TestCase):
     def test_filters_and_timestamped_evidence_render(self):
+        from streamlit.testing.v1 import AppTest
+
         project = Path(__file__).resolve().parents[1]
         page = project / "app_pages" / "ledger.py"
         with tempfile.TemporaryDirectory() as tmp:
@@ -40,6 +44,20 @@ class TestLedgerPage(unittest.TestCase):
                     "source_url": "https://example.org/klint/lot-1",
                     "retrieved_at": "2026-12-25T11:59:00Z",
                 }],
+                "source_url": "https://example.org/klint/lot-1",
+            })
+            db.add_ledger_observation({
+                "opportunity_key": "klint-work",
+                "observed_at": "2026-12-23T12:00:00Z",
+                "artist": "Hilma af Klint",
+                "title": "The Swan",
+                "asking_price_usd": 140000,
+                "estimate_low_usd": 90000,
+                "estimate_high_usd": 110000,
+                "estimate_basis": "published auction estimate midpoints",
+                "liquidity": {"indicator": "limited evidence"},
+                "anomaly_flags": ["asking_price_differs_from_comparable_estimate_midpoint_over_40pct"],
+                "evidence": [],
                 "source_url": "https://example.org/klint/lot-1",
             })
             db.add_ledger_observation({
@@ -83,17 +101,27 @@ class TestLedgerPage(unittest.TestCase):
                 page_size = next(item for item in app.selectbox if item.label == "Observations per page")
                 page_size.select(10)
                 app.run(timeout=15)
-                self.assertEqual(len(app.expander), 10)
+                self.assertEqual(
+                    sum(1 for item in app.expander if not item.label.startswith("Observed changes")),
+                    10,
+                )
+                self.assertTrue(any("Observed changes (1)" in item.label for item in app.expander))
                 self.assertTrue(any("Page 1 of 3" in item.value for item in app.caption))
 
                 app.button(key="ledger_next").click()
                 app.run(timeout=15)
-                self.assertEqual(len(app.expander), 10)
+                self.assertEqual(
+                    sum(1 for item in app.expander if not item.label.startswith("Observed changes")),
+                    10,
+                )
                 self.assertTrue(any("Page 2 of 3" in item.value for item in app.caption))
 
                 app.text_input[0].set_value("Swan")
                 app.run(timeout=15)
-                self.assertEqual(len(app.expander), 1)
+                self.assertEqual(
+                    sum(1 for item in app.expander if not item.label.startswith("Observed changes")),
+                    2,
+                )
                 self.assertTrue(any("Published listing and estimate evidence" in item.value
                                     for item in app.markdown))
                 self.assertTrue(any("2026-12-25T11:59:00Z" in item.value
@@ -102,7 +130,10 @@ class TestLedgerPage(unittest.TestCase):
                 anomaly_select = next(item for item in app.selectbox if item.label == "Anomaly")
                 anomaly_select.select("asking_price_differs_from_comparable_estimate_midpoint_over_40pct")
                 app.run(timeout=15)
-                self.assertEqual(len(app.expander), 1)
+                self.assertEqual(
+                    sum(1 for item in app.expander if not item.label.startswith("Observed changes")),
+                    2,
+                )
                 self.assertTrue(any("Hilma af Klint" in item.label for item in app.expander))
 
                 app.text_input[0].set_value("")

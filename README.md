@@ -164,8 +164,15 @@ For each opportunity the site shows:
 artscope doctor          # Check setup and configuration
 artscope sources status  # Inspect configured adapters
 artscope public-data status  # Inspect open records
+artscope getty lookup --name "Rembrandt" --vocab ulan  # Query Getty open LOD
+artscope graph audit --artwork-id artwork:seed-rembrandt  # Provenance risk audit
+artscope graph neighbors --id artist:rembrandt --direction out  # Inspect edges
+artscope runs verify --run-id <run_id>  # Verify SHA-256 evidence bundle chain
 artscope ledger snapshot    # Append a live public listing snapshot
 artscope ledger list        # Review timestamped opportunity history
+artscope ledger stats       # Summarize stored observations and anomaly counts
+artscope ledger changes     # Inspect observation-over-observation price/flag deltas
+artscope ledger export --format csv --output ledger.csv  # Export filtered audit trail
 ```
 
 Ledger observations retain source URLs and retrieval times, published USD
@@ -212,13 +219,13 @@ Any investment signal or valuation must include:
 
 ## License
 
-MIT License. See `LICENSE.md` for details.
+MIT License. See `LICENSE` for details.
 
 ---
 
 ## Contact
 
-- **GitHub**: https://github.com/schillgc/artscope
+- **GitHub**: https://github.com/schillgc/ArtScope
 - **Issues**: Use GitHub Issues for bugs and feature requests
 - **Discussion**: Use GitHub Discussions for questions and community
 

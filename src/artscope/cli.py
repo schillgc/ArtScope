@@ -11,13 +11,21 @@ from artscope.acquisition import build_radar
 from artscope.agents.orchestrator import run_pipeline
 from artscope.config import Config, load_config
 from artscope.db import Database
-from artscope.evidence import utc_now
+from artscope.evidence import utc_now, verify_bundle
+from artscope.graph.provenance import audit as audit_provenance
 from artscope.graph.store import get_graph_store
-from artscope.ledger import export_json, record_feed
+from artscope.ledger import (
+    diff_observations,
+    export_csv,
+    export_json,
+    record_feed,
+    summarize_ledger,
+)
 from artscope.live_listings import load_buy_now
 from artscope.paths import repo_root
 from artscope.report import render_markdown
 from artscope.skills_loader import discover_skills
+from artscope.sources import getty
 from artscope.sources.registry import build_adapters
 
 
@@ -304,6 +312,11 @@ def cmd_runs(args: argparse.Namespace) -> int:
             print(render_markdown(brief))
         else:
             print(json.dumps(dict(row), indent=2, default=str))
+    elif args.runs_command == "verify":
+        result = verify_bundle(config.runs_dir / args.run_id)
+        print(json.dumps(result, indent=2))
+        db.close()
+        return 0 if result["valid"] else 1
     db.close()
     return 0
 
@@ -316,7 +329,28 @@ def cmd_graph(args: argparse.Namespace) -> int:
     elif args.graph_command == "nodes":
         for node in graph.all_nodes(args.type):
             print(f"{node.id}\t{node.type}\t{node.label}")
+    elif args.graph_command == "neighbors":
+        edges = graph.neighbors(args.id, edge_type=args.type, direction=args.direction)
+        print(json.dumps(edges, indent=2, default=str))
+    elif args.graph_command == "audit":
+        risk = audit_provenance(graph, args.artwork_id)
+        print(json.dumps({
+            "artwork_id": args.artwork_id,
+            "flags": risk.flags,
+            "coverage_gaps": risk.coverage_gaps,
+            "checked_databases": risk.checked_databases,
+            "chain": risk.chain,
+        }, indent=2, default=str))
     graph.close()
+    return 0
+
+
+def cmd_getty(args: argparse.Namespace) -> int:
+    config = load_config()
+    if getattr(args, "offline", False):
+        config.enable_network = False
+    result = getty.lookup(args.name, vocab=args.vocab, limit=args.limit, config=config)
+    print(json.dumps(result, indent=2, ensure_ascii=False))
     return 0
 
 
@@ -327,6 +361,23 @@ def cmd_review(args: argparse.Namespace) -> int:
     db.close()
     print(f"recorded review for {args.run_id}: {args.decision}")
     return 0
+
+
+def _filter_ledger_rows(
+    rows: list[dict],
+    artist: str | None = None,
+    anomaly: str | None = None,
+) -> list[dict]:
+    out = rows
+    if artist:
+        needle = artist.casefold().strip()
+        out = [row for row in out if needle in str(row.get("artist") or "").casefold()]
+    if anomaly:
+        out = [
+            row for row in out
+            if anomaly in [str(flag) for flag in (row.get("anomaly_flags") or [])]
+        ]
+    return out
 
 
 def cmd_ledger(args: argparse.Namespace) -> int:
@@ -341,6 +392,26 @@ def cmd_ledger(args: argparse.Namespace) -> int:
     elif args.ledger_command == "list":
         rows = db.list_ledger_observations(limit=args.limit)
         print(export_json(rows))
+    elif args.ledger_command == "stats":
+        rows = db.list_ledger_observations(limit=args.limit)
+        print(json.dumps(summarize_ledger(rows), indent=2))
+    elif args.ledger_command == "changes":
+        rows = db.list_ledger_observations(limit=args.limit)
+        print(export_json(diff_observations(rows)))
+    elif args.ledger_command == "export":
+        rows = _filter_ledger_rows(
+            db.list_ledger_observations(limit=args.limit),
+            artist=args.artist,
+            anomaly=args.anomaly,
+        )
+        rendered = export_csv(rows) if args.format == "csv" else export_json(rows)
+        if args.output:
+            target = Path(args.output)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(rendered, encoding="utf-8")
+            print(f"exported {len(rows)} observation(s) to {target}")
+        else:
+            print(rendered, end="" if rendered.endswith("\n") else "\n")
     db.close()
     return 0
 
@@ -398,6 +469,8 @@ def build_parser() -> argparse.ArgumentParser:
     runs_sub.add_parser("list")
     show_run = runs_sub.add_parser("show")
     show_run.add_argument("--run-id", required=True)
+    verify_run = runs_sub.add_parser("verify", help="verify sha256 manifest hash chain for a run")
+    verify_run.add_argument("--run-id", required=True)
     p_runs.set_defaults(func=cmd_runs)
 
     p_graph = sub.add_parser("graph")
@@ -405,7 +478,22 @@ def build_parser() -> argparse.ArgumentParser:
     graph_sub.add_parser("stats")
     nodes = graph_sub.add_parser("nodes")
     nodes.add_argument("--type")
+    neighbors = graph_sub.add_parser("neighbors", help="inspect edges adjacent to a graph node")
+    neighbors.add_argument("--id", required=True)
+    neighbors.add_argument("--type")
+    neighbors.add_argument("--direction", choices=["out", "in"], default="out")
+    audit_cmd = graph_sub.add_parser("audit", help="run provenance risk-window audit on an artwork node")
+    audit_cmd.add_argument("--artwork-id", required=True)
     p_graph.set_defaults(func=cmd_graph)
+
+    p_getty = sub.add_parser("getty", help="query Getty Vocabularies (ULAN/AAT) open linked data")
+    getty_sub = p_getty.add_subparsers(dest="getty_command", required=True)
+    getty_lookup = getty_sub.add_parser("lookup")
+    getty_lookup.add_argument("--name", required=True)
+    getty_lookup.add_argument("--vocab", choices=["ulan", "aat"], default="ulan")
+    getty_lookup.add_argument("--limit", type=int, default=5)
+    getty_lookup.add_argument("--offline", action="store_true")
+    p_getty.set_defaults(func=cmd_getty)
 
     p_review = sub.add_parser("review")
     review_sub = p_review.add_subparsers(dest="review_command", required=True)
@@ -422,6 +510,16 @@ def build_parser() -> argparse.ArgumentParser:
     snapshot.add_argument("--offline", action="store_true")
     listing = ledger_sub.add_parser("list", help="show newest ledger observations as JSON")
     listing.add_argument("--limit", type=int, default=100)
+    ledger_stats = ledger_sub.add_parser("stats", help="summarize stored ledger observations")
+    ledger_stats.add_argument("--limit", type=int, default=1000)
+    ledger_changes = ledger_sub.add_parser("changes", help="show observation-over-observation price and flag deltas")
+    ledger_changes.add_argument("--limit", type=int, default=1000)
+    ledger_export = ledger_sub.add_parser("export", help="export filtered ledger observations as CSV or JSON")
+    ledger_export.add_argument("--format", choices=["csv", "json"], default="csv")
+    ledger_export.add_argument("--output")
+    ledger_export.add_argument("--artist")
+    ledger_export.add_argument("--anomaly")
+    ledger_export.add_argument("--limit", type=int, default=1000)
     p_ledger.set_defaults(func=cmd_ledger)
 
     return parser

@@ -8,7 +8,10 @@ import pandas as pd
 
 import streamlit as st
 
-from ui.data import load_live_buy_now
+from artscope.config import load_config
+from artscope.db import Database
+from artscope.ledger import record_feed
+from ui.data import load_ledger_observations, load_live_buy_now
 from ui.format import (
     benchmark_frame,
     confidence_badge,
@@ -119,6 +122,20 @@ with st.container(horizontal=True):
     st.metric("Top ask", usd(top.get("asking_price_usd")), border=True)
     st.metric("Top benchmark gap", roi_gap_label(top_roi.get("gap_pct")), border=True)
     st.metric("Retrieved", short_text(human_time(feed.get("retrieved_at")), 19), border=True)
+
+save_col, save_note_col = st.columns([1.2, 3], vertical_alignment="center")
+with save_col:
+    if st.button("Save snapshot to ledger", icon=":material/bookmark_add:", width="stretch"):
+        cfg = load_config().ensure()
+        db = Database(cfg.db_path)
+        try:
+            saved = record_feed(db, feed)
+        finally:
+            db.close()
+        load_ledger_observations.clear()
+        st.success(f"Saved {saved} observation(s) to the opportunity ledger.")
+with save_note_col:
+    st.caption("Appends this live snapshot with its source URLs and retrieval timestamps to your local SQLite ledger.")
 
 st.subheader("Strongest live ROI evidence in each art type", anchor=False, icon=":material/category:")
 type_leaders = _dict(feed.get("type_leaders"))
