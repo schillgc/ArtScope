@@ -1,0 +1,36 @@
+services:
+  artscope-web:
+    build: .
+    container_name: artscope-web
+    ports:
+      - "8501:8501"
+    environment:
+      ARTSCOPE_HOME: /data/artscope
+      ARTSCOPE_ENABLE_NETWORK: "1"
+    volumes:
+      - artscope-data:/data/artscope
+    restart: unless-stopped
+
+  artscope-watcher:
+    build: .
+    container_name: artscope-watcher
+    profiles: ["watcher"]
+    environment:
+      ARTSCOPE_HOME: /data/artscope
+      ARTSCOPE_ENABLE_NETWORK: "1"
+      ARTSCOPE_WATCH_INTERVAL_SECONDS: "21600"
+    volumes:
+      - artscope-data:/data/artscope
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        while true; do
+          artscope ledger snapshot --limit 30 || true
+          artscope watchlist digest --format html --output /data/artscope/latest-digest.html || true
+          sleep "$${ARTSCOPE_WATCH_INTERVAL_SECONDS:-21600}"
+        done
+    restart: unless-stopped
+
+volumes:
+  artscope-data:

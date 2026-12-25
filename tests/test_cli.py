@@ -70,7 +70,20 @@ class TestCli(unittest.TestCase):
             self.assertEqual(wl_added["artist_key"], "hilma af klint")
             self.assertEqual(len(json.loads(run("watchlist", "list"))), 1)
             self.assertEqual(json.loads(run("watchlist", "scan"))["watchlist_count"], 1)
+            digest_html = Path(tmp) / "digest.html"
+            self.assertIn("exported html digest", run(
+                "watchlist", "digest", "--format", "html", "--output", str(digest_html),
+            ))
+            self.assertIn("<!doctype html>", digest_html.read_text(encoding="utf-8"))
             self.assertTrue(json.loads(run("watchlist", "remove", "--artist", "Hilma af Klint"))["removed"])
+
+            calc_out = json.loads(run(
+                "calc", "breakeven", "--price", "10000",
+                "--buyers-premium-pct", "20", "--tax-pct", "10",
+                "--seller-commission-pct", "10", "--target-resale", "20000",
+            ))
+            self.assertEqual(calc_out["total_acquisition_cost_usd"], 13200.0)
+            self.assertAlmostEqual(calc_out["breakeven_resale_usd"], 14666.67, places=2)
 
             ledger_stats = json.loads(run("ledger", "stats"))
             self.assertEqual(ledger_stats["total_observations"], 0)

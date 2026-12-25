@@ -69,6 +69,20 @@ nav = st.navigation(
             default=False,
             help="Browse timestamped listing observations, estimate bands, liquidity evidence, and anomaly flags.",
         ),
+        st.Page(
+            "app_pages/watchlist.py",
+            title="Watchlist & alerts",
+            icon=":material/notifications_active:",
+            default=False,
+            help="Manage watched artists, inspect alerts, export digests, and calculate all-in break-even costs.",
+        ),
+        st.Page(
+            "app_pages/museum.py",
+            title="Museum & authority lookup",
+            icon=":material/museum:",
+            default=False,
+            help="Cross-check artists and mediums live against Art Institute of Chicago, The Met v1.1, and Getty Vocabularies.",
+        ),
     ]
 )
 nav.run()

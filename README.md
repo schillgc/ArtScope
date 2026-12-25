@@ -122,6 +122,13 @@ docker build -t artscope .
 docker run --rm -p 8501:8501 -v artscope-data:/data/artscope artscope
 ```
 
+Or run the web app together with an optional background snapshot & digest watcher using Compose:
+
+```bash
+docker compose up -d                    # Web UI only
+docker compose --profile watcher up -d  # Web UI + scheduled ledger snapshots & HTML digests
+```
+
 The image runs as an unprivileged user, stores local runs and graph data in `/data/artscope`, and exposes a Streamlit health check. Open http://localhost:8501 after startup.
 
 ---
@@ -172,6 +179,8 @@ artscope runs verify --run-id <run_id>  # Verify SHA-256 evidence bundle chain
 artscope runs export --run-id <run_id> --format html --output brief.html  # Export research brief
 artscope watchlist add --artist "Hilma af Klint" --max-price 150000 --min-drop-pct 10
 artscope watchlist scan     # Detect ceiling breaches, price drops, and new anomaly flags
+artscope watchlist digest --format html --output digest.html  # Shareable market digest
+artscope calc breakeven --price 10000 --buyers-premium-pct 20 --tax-pct 8 --seller-commission-pct 10
 artscope ledger snapshot    # Append a live public listing snapshot
 artscope ledger list        # Review timestamped opportunity history
 artscope ledger stats       # Summarize stored observations and anomaly counts

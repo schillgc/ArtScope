@@ -11,6 +11,12 @@ from artscope.acquisition import build_radar
 from artscope.agents.orchestrator import run_pipeline
 from artscope.config import Config, load_config
 from artscope.db import Database
+from artscope.digest import (
+    build_digest,
+    render_digest_html,
+    render_digest_json,
+    render_digest_markdown,
+)
 from artscope.evidence import utc_now, verify_bundle
 from artscope.graph.provenance import audit as audit_provenance
 from artscope.graph.store import get_graph_store
@@ -27,6 +33,7 @@ from artscope.report import render_html, render_markdown
 from artscope.skills_loader import discover_skills
 from artscope.sources import getty, museum_live
 from artscope.sources.registry import build_adapters
+from artscope.valuation.costs import calculate_costs
 from artscope.watchlist import add_watch, remove_watch, scan_alerts
 
 
@@ -406,11 +413,47 @@ def cmd_watchlist(args: argparse.Namespace) -> int:
             print(json.dumps({"artist": args.artist, "removed": removed}))
         elif args.watchlist_command == "scan":
             print(json.dumps(scan_alerts(db, limit=args.limit), indent=2))
+        elif args.watchlist_command == "digest":
+            digest = build_digest(db, limit=args.limit)
+            if args.format == "html":
+                rendered = render_digest_html(digest)
+            elif args.format == "json":
+                rendered = render_digest_json(digest)
+            else:
+                rendered = render_digest_markdown(digest)
+            if args.output:
+                target = Path(args.output)
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_text(rendered, encoding="utf-8")
+                print(f"exported {args.format} digest to {target}")
+            else:
+                print(rendered)
     except ValueError as exc:
         print(f"watchlist error: {exc}", file=sys.stderr)
         return 1
     finally:
         db.close()
+    return 0
+
+
+def cmd_calc(args: argparse.Namespace) -> int:
+    try:
+        breakdown = calculate_costs(
+            args.price,
+            buyers_premium_pct=args.buyers_premium_pct,
+            tax_pct=args.tax_pct,
+            shipping_and_insurance_usd=args.shipping,
+            framing_and_conservation_usd=args.conservation,
+            seller_commission_pct=args.seller_commission_pct,
+            resale_misc_cost_usd=args.resale_misc,
+            holding_years=args.holding_years,
+            annual_holding_cost_usd=args.annual_holding_cost,
+            target_resale_usd=args.target_resale,
+        )
+    except ValueError as exc:
+        print(f"calc error: {exc}", file=sys.stderr)
+        return 1
+    print(json.dumps(breakdown.to_dict(), indent=2))
     return 0
 
 
@@ -584,7 +627,26 @@ def build_parser() -> argparse.ArgumentParser:
     wl_rm.add_argument("--artist", required=True)
     wl_scan = wl_sub.add_parser("scan")
     wl_scan.add_argument("--limit", type=int, default=1000)
+    wl_digest = wl_sub.add_parser("digest", help="generate a Markdown, HTML, or JSON intelligence digest")
+    wl_digest.add_argument("--format", choices=["md", "html", "json"], default="md")
+    wl_digest.add_argument("--output")
+    wl_digest.add_argument("--limit", type=int, default=1000)
     p_watch_list.set_defaults(func=cmd_watchlist)
+
+    p_calc = sub.add_parser("calc", help="transparent transaction-cost and break-even calculators")
+    calc_sub = p_calc.add_subparsers(dest="calc_command", required=True)
+    calc_be = calc_sub.add_parser("breakeven", help="compute all-in acquisition cost and break-even resale")
+    calc_be.add_argument("--price", type=float, required=True, help="hammer price or published ask in USD")
+    calc_be.add_argument("--buyers-premium-pct", type=float, default=0.0)
+    calc_be.add_argument("--tax-pct", type=float, default=0.0)
+    calc_be.add_argument("--shipping", type=float, default=0.0)
+    calc_be.add_argument("--conservation", type=float, default=0.0)
+    calc_be.add_argument("--seller-commission-pct", type=float, default=0.0)
+    calc_be.add_argument("--resale-misc", type=float, default=0.0)
+    calc_be.add_argument("--holding-years", type=float, default=0.0)
+    calc_be.add_argument("--annual-holding-cost", type=float, default=0.0)
+    calc_be.add_argument("--target-resale", type=float)
+    p_calc.set_defaults(func=cmd_calc)
 
     sub.add_parser("desktop", help="launch the zero-dependency Tkinter desktop interface").set_defaults(func=cmd_desktop)
 

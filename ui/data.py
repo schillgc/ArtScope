@@ -24,6 +24,7 @@ from artscope.live_listings import load_buy_now
 from artscope.models import Brief
 from artscope.paths import data_dir
 from artscope.report import render_markdown
+from artscope.sources import getty, museum_live
 from artscope.sources.registry import build_adapters
 
 _RUN_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]*$")
@@ -387,3 +388,39 @@ def run_research(
 def brief_to_markdown(brief_payload: dict[str, Any]) -> str:
     """Render a saved brief with the project's canonical report formatter."""
     return render_markdown(Brief.from_dict(brief_payload))
+
+
+@st.cache_data(show_spinner=False, ttl="30s")
+def load_watchlist_entries(home: str) -> list[dict[str, Any]]:
+    """Read watchlist entries without creating or modifying the database."""
+    db_path = Path(home) / "artscope.db"
+    if not db_path.is_file():
+        return []
+    conn = sqlite3.connect(f"file:{db_path.as_posix()}?mode=ro", uri=True)
+    conn.row_factory = sqlite3.Row
+    try:
+        rows = conn.execute(
+            "SELECT artist_key, artist, max_price_usd, min_drop_pct, note, created_at "
+            "FROM watchlist ORDER BY artist COLLATE NOCASE"
+        ).fetchall()
+    except sqlite3.Error:
+        return []
+    finally:
+        conn.close()
+    return [dict(row) for row in rows]
+
+
+@st.cache_data(show_spinner=False, ttl="5m")
+def load_museum_records(artist: str, limit: int = 5, offline: bool = False) -> dict[str, Any]:
+    """Fetch live CC0 museum metadata from Art Institute of Chicago and The Met."""
+    config = load_config()
+    config.enable_network = not bool(offline)
+    return museum_live.search_museums(artist, limit=int(limit), config=config)
+
+
+@st.cache_data(show_spinner=False, ttl="5m")
+def load_getty_records(term: str, vocab: str = "ulan", limit: int = 5, offline: bool = False) -> dict[str, Any]:
+    """Fetch live Getty Vocabularies (ULAN/AAT) open linked data records."""
+    config = load_config()
+    config.enable_network = not bool(offline)
+    return getty.lookup(term, vocab=vocab, limit=int(limit), config=config)
