@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from artscope.graph.store import SQLiteGraphStore
@@ -9,6 +10,13 @@ NAZI_ERA = (1933, 1945)
 COLONIAL_ERA = (1880, 1970)
 DEALER_FRAUD_WINDOWS = [(1990, 2000)]
 MAX_CUSTODY_GAP_YEARS = 20
+
+_YEAR_RE = re.compile(r"\b(1[4-9]\d{2}|20[0-2]\d)\b")
+_RISK_KEYWORDS = (
+    ("nazi_restitution_cue", re.compile(r"\b(nazi|gestapo|err|einsatzstab|jeu de paume|linz|confiscat\w*|looted|spoliat\w*|restitut\w*|forced sale|aryaniz\w*)\b", re.IGNORECASE)),
+    ("dealer_fraud_cue", re.compile(r"\b(knoedler|glafira rosales|beltracchi|forger\w*|counterfeit)\b", re.IGNORECASE)),
+    ("unresolved_custody_cue", re.compile(r"\b(whereabouts unknown|unknown collection|untraceable|gap in provenance|possibly|reportedly|anonymous)\b", re.IGNORECASE)),
+)
 
 
 def _year(value: Any) -> int | None:
@@ -90,3 +98,59 @@ def audit(
         checked_databases=checked_databases or ["local_graph"],
         chain=chain,
     )
+
+
+def screen_provenance_text(text: str | None) -> dict[str, Any]:
+    """Screen free-text museum/catalogue provenance narratives for risk cues.
+
+    This is an automated triage aid — never a clean-title or legal finding.
+    An empty narrative is returned as a coverage gap rather than clean title.
+    """
+    raw = (text or "").strip()
+    if not raw:
+        return {
+            "years_mentioned": [],
+            "flags": [],
+            "keyword_cues": [],
+            "coverage_gaps": ["provenance text is empty; silence is a gap, not clean title"],
+            "review_required": True,
+            "note": "Automated screening cue only; human archival verification is required.",
+        }
+
+    years = sorted({int(match) for match in _YEAR_RE.findall(raw)})
+    flags: list[str] = []
+    keyword_cues: list[str] = []
+
+    if any(NAZI_ERA[0] <= y <= NAZI_ERA[1] for y in years):
+        hit = [y for y in years if NAZI_ERA[0] <= y <= NAZI_ERA[1]]
+        flags.append(
+            f"nazi_era_1933_1945: provenance narrative mentions year(s) {', '.join(map(str, hit))}; "
+            "verify HEAR Act and restitution registries"
+        )
+    for lo, hi in DEALER_FRAUD_WINDOWS:
+        hit = [y for y in years if lo <= y <= hi]
+        if hit and re.search(r"\b(dealer|gallery|new york|private collection)\b", raw, re.IGNORECASE):
+            flags.append(
+                f"dealer_fraud_window_{lo}_{hi}: narrative references gallery/dealer transfer in {', '.join(map(str, hit))}"
+            )
+    for a, b in zip(years, years[1:]):
+        if b - a > MAX_CUSTODY_GAP_YEARS:
+            flags.append(f"custody_gap: {b - a} years between mentioned dates {a} and {b}")
+
+    for label, pattern in _RISK_KEYWORDS:
+        matches = sorted({m.group(0).lower() for m in pattern.finditer(raw)})
+        if matches:
+            keyword_cues.append(f"{label}: {', '.join(matches)}")
+            if label in {"nazi_restitution_cue", "dealer_fraud_cue"}:
+                flags.append(f"{label}: narrative contains {', '.join(matches)}")
+
+    return {
+        "years_mentioned": years,
+        "flags": sorted(set(flags)),
+        "keyword_cues": sorted(set(keyword_cues)),
+        "coverage_gaps": [
+            "unstructured free-text provenance requires primary archival verification before any clean-title claim"
+        ],
+        "review_required": True,
+        "note": "Automated screening cue only; human archival verification is required.",
+    }

@@ -26,7 +26,7 @@ services:
       - -c
       - |
         while true; do
-          artscope ledger snapshot --limit 30 || true
+          artscope ledger snapshot --limit 30 --include-high-end --tier blue_chip || true
           artscope watchlist digest --format html --output /data/artscope/latest-digest.html || true
           sleep "$${ARTSCOPE_WATCH_INTERVAL_SECONDS:-21600}"
         done

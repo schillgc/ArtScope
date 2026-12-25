@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from artscope.agents.base import Agent, AgentContext
 from artscope.evidence import utc_now
-from artscope.graph.provenance import audit
+from artscope.graph.provenance import audit, screen_provenance_text
 from artscope.models import Evidence
 from artscope.normalize import normalize_artist
 from artscope import public_data
@@ -74,6 +74,9 @@ class ProvenanceResearcher(Agent):
             risk.coverage_gaps.append(
                 "provenance: museum custody text requires human review"
             )
+            for entry in public_chain:
+                screened = screen_provenance_text(entry.get("event"))
+                risk.flags.extend(screened["flags"])
         risk.flags = sorted(set(risk.flags))
         risk.coverage_gaps = sorted(set(risk.coverage_gaps + public_data.artist_gaps(artist)))
 

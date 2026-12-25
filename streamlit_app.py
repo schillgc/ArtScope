@@ -90,6 +90,13 @@ nav = st.navigation(
             default=False,
             help="Cross-check artists and mediums live against Art Institute of Chicago, The Met v1.1, and Getty Vocabularies.",
         ),
+        st.Page(
+            "app_pages/portfolio.py",
+            title="Collection portfolio",
+            icon=":material/palette:",
+            default=False,
+            help="Track local private holdings, cost basis, provenance status, and live ledger marks.",
+        ),
     ]
 )
 nav.run()

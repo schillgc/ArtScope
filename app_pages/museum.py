@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import streamlit as st
 
+from artscope.graph.provenance import screen_provenance_text
 from ui.data import load_getty_records, load_museum_records
 from ui.theme import hero, inject_style
 
@@ -98,6 +99,11 @@ else:
                         + rec["provenance_text"][:600],
                         icon=":material/history_edu:",
                     )
+                    screened = screen_provenance_text(rec["provenance_text"])
+                    for flag in screened["flags"]:
+                        st.error(f"Screening cue: {flag}", icon=":material/flag:")
+                    for cue in screened["keyword_cues"]:
+                        st.caption(f"Cue: {cue}")
                 if rec.get("exhibition_history"):
                     st.markdown("**Exhibition history (excerpt):** " + rec["exhibition_history"][:500])
                 if rec.get("getty_ulan_urls"):

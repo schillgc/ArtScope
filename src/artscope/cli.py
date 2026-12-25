@@ -18,7 +18,10 @@ from artscope.digest import (
     render_digest_markdown,
 )
 from artscope.evidence import utc_now, verify_bundle
-from artscope.graph.provenance import audit as audit_provenance
+from artscope.graph.provenance import (
+    audit as audit_provenance,
+    screen_provenance_text,
+)
 from artscope.graph.store import get_graph_store
 from artscope.high_end import HIGH_END_TIERS, load_high_end_auctions
 from artscope.ledger import (
@@ -30,6 +33,14 @@ from artscope.ledger import (
 )
 from artscope.live_listings import load_buy_now
 from artscope.paths import repo_root
+from artscope.portfolio import (
+    ALLOWED_PROVENANCE_STATUS,
+    add_holding,
+    export_portfolio_csv,
+    export_portfolio_json,
+    remove_holding,
+    summarize_portfolio,
+)
 from artscope.report import render_html, render_markdown
 from artscope.skills_loader import discover_skills
 from artscope.sources import getty, museum_live
@@ -372,6 +383,8 @@ def cmd_graph(args: argparse.Namespace) -> int:
             "checked_databases": risk.checked_databases,
             "chain": risk.chain,
         }, indent=2, default=str))
+    elif args.graph_command == "screen-text":
+        print(json.dumps(screen_provenance_text(args.text), indent=2))
     graph.close()
     return 0
 
@@ -477,6 +490,49 @@ def cmd_high_end(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_portfolio(args: argparse.Namespace) -> int:
+    config = load_config()
+    db = Database(config.db_path)
+    try:
+        if args.portfolio_command == "add":
+            holding = add_holding(
+                db,
+                args.artist,
+                args.title,
+                year=args.year,
+                medium=args.medium,
+                acquisition_date=args.acquisition_date,
+                acquisition_cost_usd=args.cost,
+                insurance_value_usd=args.insurance,
+                provenance_status=args.provenance_status,
+                source_url=args.source_url,
+                notes=args.notes,
+            )
+            print(json.dumps(holding, indent=2))
+        elif args.portfolio_command == "list":
+            print(json.dumps(db.list_holdings(), indent=2))
+        elif args.portfolio_command == "remove":
+            print(json.dumps({"holding_key": args.key, "removed": remove_holding(db, args.key)}))
+        elif args.portfolio_command == "summary":
+            print(json.dumps(summarize_portfolio(db), indent=2))
+        elif args.portfolio_command == "export":
+            holdings = db.list_holdings()
+            rendered = export_portfolio_csv(holdings) if args.format == "csv" else export_portfolio_json(holdings)
+            if args.output:
+                target = Path(args.output)
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_text(rendered, encoding="utf-8")
+                print(f"exported {len(holdings)} holding(s) to {target}")
+            else:
+                print(rendered, end="" if rendered.endswith("\n") else "\n")
+    except ValueError as exc:
+        print(f"portfolio error: {exc}", file=sys.stderr)
+        return 1
+    finally:
+        db.close()
+    return 0
+
+
 def cmd_desktop(args: argparse.Namespace) -> int:
     from artscope.desktop import launch_desktop
     return launch_desktop()
@@ -516,6 +572,15 @@ def cmd_ledger(args: argparse.Namespace) -> int:
             config.enable_network = False
         feed = load_buy_now({"limit": args.limit}, config=config).to_dict()
         count = record_feed(db, feed)
+        if getattr(args, "include_high_end", False):
+            high_feed = load_high_end_auctions(
+                {"tier": args.tier, "limit": args.limit},
+                config=config,
+            )
+            count += record_feed(
+                db,
+                {"listings": [lot.to_ledger_item() for lot in high_feed.lots]},
+            )
         print(f"recorded {count} opportunity observation(s)")
     elif args.ledger_command == "list":
         rows = db.list_ledger_observations(limit=args.limit)
@@ -616,6 +681,8 @@ def build_parser() -> argparse.ArgumentParser:
     neighbors.add_argument("--direction", choices=["out", "in"], default="out")
     audit_cmd = graph_sub.add_parser("audit", help="run provenance risk-window audit on an artwork node")
     audit_cmd.add_argument("--artwork-id", required=True)
+    screen_cmd = graph_sub.add_parser("screen-text", help="screen free-text provenance narrative for risk-window cues")
+    screen_cmd.add_argument("--text", required=True)
     p_graph.set_defaults(func=cmd_graph)
 
     p_getty = sub.add_parser("getty", help="query Getty Vocabularies (ULAN/AAT) open linked data")
@@ -681,6 +748,28 @@ def build_parser() -> argparse.ArgumentParser:
     p_high.add_argument("--offline", action="store_true")
     p_high.set_defaults(func=cmd_high_end)
 
+    p_port = sub.add_parser("portfolio", help="manage private collection holdings and mark-to-market summaries")
+    port_sub = p_port.add_subparsers(dest="portfolio_command", required=True)
+    p_add = port_sub.add_parser("add")
+    p_add.add_argument("--artist", required=True)
+    p_add.add_argument("--title", required=True)
+    p_add.add_argument("--year", default="")
+    p_add.add_argument("--medium", default="")
+    p_add.add_argument("--acquisition-date", default="")
+    p_add.add_argument("--cost", type=float)
+    p_add.add_argument("--insurance", type=float)
+    p_add.add_argument("--provenance-status", choices=list(ALLOWED_PROVENANCE_STATUS), default="unverified")
+    p_add.add_argument("--source-url", default="")
+    p_add.add_argument("--notes", default="")
+    port_sub.add_parser("list")
+    p_rm = port_sub.add_parser("remove")
+    p_rm.add_argument("--key", required=True)
+    port_sub.add_parser("summary")
+    p_exp = port_sub.add_parser("export")
+    p_exp.add_argument("--format", choices=["csv", "json"], default="csv")
+    p_exp.add_argument("--output")
+    p_port.set_defaults(func=cmd_portfolio)
+
     sub.add_parser("desktop", help="launch the zero-dependency Tkinter desktop interface").set_defaults(func=cmd_desktop)
 
     p_review = sub.add_parser("review")
@@ -695,6 +784,8 @@ def build_parser() -> argparse.ArgumentParser:
     ledger_sub = p_ledger.add_subparsers(dest="ledger_command", required=True)
     snapshot = ledger_sub.add_parser("snapshot", help="fetch and append a live listing snapshot")
     snapshot.add_argument("--limit", type=int, default=30)
+    snapshot.add_argument("--include-high-end", action="store_true", help="also snapshot high-end auction lots")
+    snapshot.add_argument("--tier", choices=sorted(HIGH_END_TIERS), default="blue_chip")
     snapshot.add_argument("--offline", action="store_true")
     listing = ledger_sub.add_parser("list", help="show newest ledger observations as JSON")
     listing.add_argument("--limit", type=int, default=100)

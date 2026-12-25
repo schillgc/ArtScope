@@ -70,6 +70,22 @@ CREATE TABLE IF NOT EXISTS watchlist (
     note TEXT DEFAULT '',
     created_at TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS portfolio_holdings (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    holding_key TEXT NOT NULL UNIQUE,
+    artist TEXT NOT NULL,
+    title TEXT NOT NULL,
+    year TEXT DEFAULT '',
+    medium TEXT DEFAULT '',
+    acquisition_date TEXT DEFAULT '',
+    acquisition_cost_usd REAL,
+    insurance_value_usd REAL,
+    provenance_status TEXT DEFAULT 'unverified',
+    source_url TEXT DEFAULT '',
+    notes TEXT DEFAULT '',
+    created_at TEXT NOT NULL
+);
 """ + GRAPH_SCHEMA
 
 
@@ -258,6 +274,55 @@ class Database:
     def remove_watch(self, artist_key: str) -> bool:
         cursor = self.conn.execute(
             "DELETE FROM watchlist WHERE artist_key=?", (artist_key,)
+        )
+        self.conn.commit()
+        return cursor.rowcount > 0
+
+    # -- portfolio holdings -----------------------------------------------
+    def upsert_holding(self, holding: dict[str, Any]) -> None:
+        self.conn.execute(
+            """INSERT INTO portfolio_holdings
+               (holding_key, artist, title, year, medium, acquisition_date,
+                acquisition_cost_usd, insurance_value_usd, provenance_status,
+                source_url, notes, created_at)
+               VALUES (?,?,?,?,?,?,?,?,?,?,?,?)
+               ON CONFLICT(holding_key) DO UPDATE SET
+                 artist=excluded.artist,
+                 title=excluded.title,
+                 year=excluded.year,
+                 medium=excluded.medium,
+                 acquisition_date=excluded.acquisition_date,
+                 acquisition_cost_usd=excluded.acquisition_cost_usd,
+                 insurance_value_usd=excluded.insurance_value_usd,
+                 provenance_status=excluded.provenance_status,
+                 source_url=excluded.source_url,
+                 notes=excluded.notes""",
+            (
+                holding["holding_key"], holding["artist"], holding["title"],
+                holding.get("year", ""), holding.get("medium", ""),
+                holding.get("acquisition_date", ""),
+                holding.get("acquisition_cost_usd"),
+                holding.get("insurance_value_usd"),
+                holding.get("provenance_status", "unverified"),
+                holding.get("source_url", ""),
+                holding.get("notes", ""),
+                holding["created_at"],
+            ),
+        )
+        self.conn.commit()
+
+    def list_holdings(self) -> list[dict[str, Any]]:
+        rows = self.conn.execute(
+            "SELECT holding_key, artist, title, year, medium, acquisition_date, "
+            "acquisition_cost_usd, insurance_value_usd, provenance_status, "
+            "source_url, notes, created_at "
+            "FROM portfolio_holdings ORDER BY artist COLLATE NOCASE, title COLLATE NOCASE"
+        ).fetchall()
+        return [dict(row) for row in rows]
+
+    def remove_holding(self, holding_key: str) -> bool:
+        cursor = self.conn.execute(
+            "DELETE FROM portfolio_holdings WHERE holding_key=?", (holding_key,)
         )
         self.conn.commit()
         return cursor.rowcount > 0
