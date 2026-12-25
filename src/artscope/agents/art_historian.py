@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from artscope.agents.base import Agent, AgentContext
-from artscope.contract import ensure_narrative
+from artscope.contract import ensure_narrative, MIN_NARRATIVE_WORDS
 from artscope.evidence import utc_now
 from artscope.llm.client import LLMClient
 from artscope.models import Evidence
@@ -35,13 +35,21 @@ class ArtHistorian(Agent):
         if node is None:
             gaps = ctx.state.setdefault("coverage_gaps", [])
             gaps.append(f"art_history: no graph node for {artist!r}")
+            # Build a narrative from available public facts, padded to contract minimum
             ctx.state["art_historical_note"] = ensure_narrative(
-                public_facts, artist, gaps
+                public_facts or "", artist, gaps
             )
             ctx.state.setdefault("evidence", []).extend(
                 Evidence(**entry) for entry in public_data.evidence_for(artist)
             )
             gaps.extend(public_data.artist_gaps(artist))
+            # When no graph node exists, also record that art-historical authority
+            # is entirely absent (not just sparse)
+            if not public_facts:
+                gaps.append(
+                    f"art_history: no public records found for {artist!r} in "
+                    "Art Institute of Chicago or The Met CC0 collections"
+                )
             ctx.record(self.name, found=False, source="public_records" if public_facts else "none")
             return ctx.state
 
@@ -74,7 +82,18 @@ class ArtHistorian(Agent):
             if composed:
                 final_narrative = composed
 
-        gaps = ctx.state.setdefault("coverage_gaps", [])
+        # If LLM was unavailable or no narrative was composed, ensure the
+        # final narrative meets the 150-word minimum by appending the method
+        # note.  Record a coverage gap so the reader knows the narrative was
+        # generated from limited data rather than primary scholarship.
+        if not final_narrative.strip() or __import__('artscope.contract').word_count(final_narrative) < MIN_NARRATIVE_WORDS:
+            gaps = ctx.state.setdefault("coverage_gaps", [])
+            gaps.append(
+                f"art_history: narrative below {MIN_NARRATIVE_WORDS} words; "
+                "method note appended due to LLM unavailability or sparse facts"
+            )
+            final_narrative = ensure_narrative(final_narrative, artist, gaps)
+
         gaps.extend(public_data.artist_gaps(artist))
         getty_result = _getty_ulan_result(ctx, artist)
         getty_records = getty_result.get("records") or []

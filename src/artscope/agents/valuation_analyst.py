@@ -139,23 +139,47 @@ class ValuationAnalyst(Agent):
             ))
 
         n = len(comp_prices)
+        # Base confidence on comparable count and model quality
         if n < 3 or model is None:
-            confidence = "low"
+            # Too few comparables; valuation is model-derived only or impossible
+            if n == 0 and model is None:
+                confidence = "low"
+            elif n < 3 and model is not None:
+                # Some model fit but very few comparables support it
+                confidence = "low"
+            else:
+                confidence = "medium"
         elif n < 8:
-            confidence = "medium"
+            # Moderate comparables: confidence scales with model quality
+            if model and model.r_squared and model.r_squared >= 0.5 and model.loo_rmse and model.loo_rmse < 0.3:
+                confidence = "high"
+            else:
+                confidence = "medium"
         else:
-            confidence = "medium"
-            if model.rmse < 0.35 and comp_median and point:
-                ratio = abs(point - comp_median) / max(comp_median, 1)
-                if ratio < 0.5:
-                    confidence = "high"
+            # 8+ comparables: good base, refine by model fit
+            if model and model.r_squared and model.r_squared >= 0.4 and model.loo_rmse and model.loo_rmse < 0.35:
+                # Strong fit with many comparables
+                if point and comp_median:
+                    ratio = abs(point - comp_median) / max(comp_median, 1)
+                    if ratio < 0.4:
+                        confidence = "high"
+                    elif ratio < 0.6:
+                        confidence = "medium"
+                    else:
+                        confidence = "low"
+                else:
+                    confidence = "medium"
+            else:
+                confidence = "low" if (model and model.r_squared < 0.2) else "medium"
 
         synthetic_comps = [c for c in comparables if c.synthetic]
         if synthetic_comps:
+            # Synthetic lots reduce confidence by one level
             confidence = _cap_confidence(
                 confidence, "low" if len(synthetic_comps) == n else "medium"
             )
         if assumed_dates or assumed_sizes:
+            # Missing data reduces confidence to medium at most
             confidence = _cap_confidence(confidence, "medium")
 
         if point:
