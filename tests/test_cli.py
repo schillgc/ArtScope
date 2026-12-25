@@ -51,11 +51,26 @@ class TestCli(unittest.TestCase):
             verified = json.loads(run("runs", "verify", "--run-id", run_id))
             self.assertTrue(verified["valid"])
 
+            brief_html = Path(tmp) / "brief.html"
+            self.assertIn("exported html brief", run(
+                "runs", "export", "--run-id", run_id, "--format", "html", "--output", str(brief_html),
+            ))
+            self.assertIn("<!doctype html>", brief_html.read_text(encoding="utf-8"))
+
             audit_out = json.loads(run("graph", "audit", "--artwork-id", "artwork:seed-hilma af klint"))
             self.assertIn("checked_databases", audit_out)
 
             getty_out = json.loads(run("getty", "lookup", "--name", "Rembrandt", "--offline"))
             self.assertEqual(getty_out["access_status"], "blocked")
+
+            museum_out = json.loads(run("museum", "lookup", "--artist", "Rembrandt", "--offline"))
+            self.assertEqual(museum_out["records"], [])
+
+            wl_added = json.loads(run("watchlist", "add", "--artist", "Hilma af Klint", "--max-price", "150000"))
+            self.assertEqual(wl_added["artist_key"], "hilma af klint")
+            self.assertEqual(len(json.loads(run("watchlist", "list"))), 1)
+            self.assertEqual(json.loads(run("watchlist", "scan"))["watchlist_count"], 1)
+            self.assertTrue(json.loads(run("watchlist", "remove", "--artist", "Hilma af Klint"))["removed"])
 
             ledger_stats = json.loads(run("ledger", "stats"))
             self.assertEqual(ledger_stats["total_observations"], 0)

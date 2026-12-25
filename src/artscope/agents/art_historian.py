@@ -7,6 +7,20 @@ from artscope.llm.client import LLMClient
 from artscope.models import Evidence
 from artscope.normalize import normalize_artist
 from artscope import public_data
+from artscope.sources import getty
+
+
+def _getty_ulan_result(ctx: AgentContext, artist: str) -> dict:
+    """Lookup Getty ULAN once per run when network access is enabled."""
+    if "getty_ulan" in ctx.state:
+        return ctx.state["getty_ulan"]
+    if not ctx.config.enable_network or not (artist or "").strip():
+        result = {"records": [], "gaps": []}
+        ctx.state["getty_ulan"] = result
+        return result
+    result = getty.lookup(artist, vocab="ulan", limit=3, config=ctx.config)
+    ctx.state["getty_ulan"] = result
+    return result
 
 
 class ArtHistorian(Agent):
@@ -62,6 +76,17 @@ class ArtHistorian(Agent):
 
         gaps = ctx.state.setdefault("coverage_gaps", [])
         gaps.extend(public_data.artist_gaps(artist))
+        getty_result = _getty_ulan_result(ctx, artist)
+        getty_records = getty_result.get("records") or []
+        if getty_records:
+            top_ulan = getty_records[0]
+            ulan_note = f"Getty ULAN ({top_ulan['id']}) lists {top_ulan['label']}"
+            if top_ulan.get("biography"):
+                ulan_note += f": {top_ulan['biography']}"
+            base_narrative = f"{base_narrative} {ulan_note}.".strip()
+            final_narrative = f"{final_narrative} {ulan_note}.".strip() if final_narrative != base_narrative else base_narrative
+        else:
+            gaps.extend(getty_result.get("gaps") or [])
         ctx.state["art_historical_note"] = ensure_narrative(final_narrative, artist, gaps)
         evidence = ctx.state.setdefault("evidence", [])
         evidence.append(
@@ -73,6 +98,15 @@ class ArtHistorian(Agent):
             )
         )
         evidence.extend(Evidence(**entry) for entry in public_data.evidence_for(artist))
+        for rec in getty_records[:2]:
+            evidence.append(
+                Evidence(
+                    claim=f"Getty ULAN authority record for {artist!r}: {rec['label']}",
+                    source_url=rec["source_url"],
+                    retrieved_at=rec["retrieved_at"],
+                    access_status=rec["access_status"],
+                )
+            )
         ctx.record(self.name, found=True, chars=len(final_narrative),
                    llm=bool(llm.available),
                    public_records=sum(len(v) for v in public_data.records_for(artist).values()))

@@ -60,6 +60,16 @@ CREATE TABLE IF NOT EXISTS opportunity_ledger (
 );
 CREATE INDEX IF NOT EXISTS idx_opportunity_ledger_key_time
     ON opportunity_ledger(opportunity_key, observed_at DESC);
+
+CREATE TABLE IF NOT EXISTS watchlist (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    artist_key TEXT NOT NULL UNIQUE,
+    artist TEXT NOT NULL,
+    max_price_usd REAL,
+    min_drop_pct REAL DEFAULT 10.0,
+    note TEXT DEFAULT '',
+    created_at TEXT NOT NULL
+);
 """ + GRAPH_SCHEMA
 
 
@@ -214,3 +224,40 @@ class Database:
                 "ORDER BY observed_at DESC, id DESC LIMIT ?", (limit,)
             ).fetchall()
         return [json.loads(row["payload_json"]) for row in rows]
+
+    # -- watchlist --------------------------------------------------------
+    def upsert_watch(
+        self,
+        artist_key: str,
+        artist: str,
+        max_price_usd: float | None,
+        min_drop_pct: float,
+        note: str,
+        created_at: str,
+    ) -> None:
+        self.conn.execute(
+            """INSERT INTO watchlist
+               (artist_key, artist, max_price_usd, min_drop_pct, note, created_at)
+               VALUES (?,?,?,?,?,?)
+               ON CONFLICT(artist_key) DO UPDATE SET
+                 artist=excluded.artist,
+                 max_price_usd=excluded.max_price_usd,
+                 min_drop_pct=excluded.min_drop_pct,
+                 note=excluded.note""",
+            (artist_key, artist, max_price_usd, float(min_drop_pct), note, created_at),
+        )
+        self.conn.commit()
+
+    def list_watchlist(self) -> list[dict[str, Any]]:
+        rows = self.conn.execute(
+            "SELECT artist_key, artist, max_price_usd, min_drop_pct, note, created_at "
+            "FROM watchlist ORDER BY artist COLLATE NOCASE"
+        ).fetchall()
+        return [dict(row) for row in rows]
+
+    def remove_watch(self, artist_key: str) -> bool:
+        cursor = self.conn.execute(
+            "DELETE FROM watchlist WHERE artist_key=?", (artist_key,)
+        )
+        self.conn.commit()
+        return cursor.rowcount > 0

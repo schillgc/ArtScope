@@ -165,14 +165,19 @@ artscope doctor          # Check setup and configuration
 artscope sources status  # Inspect configured adapters
 artscope public-data status  # Inspect open records
 artscope getty lookup --name "Rembrandt" --vocab ulan  # Query Getty open LOD
+artscope museum lookup --artist "Rembrandt" --limit 5  # Query live AIC + Met CC0 APIs
 artscope graph audit --artwork-id artwork:seed-rembrandt  # Provenance risk audit
 artscope graph neighbors --id artist:rembrandt --direction out  # Inspect edges
 artscope runs verify --run-id <run_id>  # Verify SHA-256 evidence bundle chain
+artscope runs export --run-id <run_id> --format html --output brief.html  # Export research brief
+artscope watchlist add --artist "Hilma af Klint" --max-price 150000 --min-drop-pct 10
+artscope watchlist scan     # Detect ceiling breaches, price drops, and new anomaly flags
 artscope ledger snapshot    # Append a live public listing snapshot
 artscope ledger list        # Review timestamped opportunity history
 artscope ledger stats       # Summarize stored observations and anomaly counts
 artscope ledger changes     # Inspect observation-over-observation price/flag deltas
 artscope ledger export --format csv --output ledger.csv  # Export filtered audit trail
+artscope desktop            # Launch zero-dependency native Tkinter desktop app
 ```
 
 Ledger observations retain source URLs and retrieval times, published USD
@@ -208,12 +213,13 @@ Any investment signal or valuation must include:
 
 ## Roadmap
 
-- [ ] PyPI publication
+- [x] PyPI Trusted Publishing release workflow (`.github/workflows/release.yml`; awaits maintainer tag & PyPI config)
 - [x] Docker container
 - [x] GitHub Actions CI
-- [ ] Additional art sources (Phillips, Christie's)
+- [x] Compliant MCP stdio server template (`examples/mcp_phillips_server.py`) for Phillips/Bonhams/custom feeds
+- [x] Live keyless open-access museum APIs (Art Institute of Chicago + The Met v1.1) and Getty ULAN/AAT LOD
 - [x] Advanced hedonic valuation diagnostics and residual-based prediction bands
-- [ ] Desktop application (Tkinter/Qt)
+- [x] Desktop application (zero-dependency Tkinter via `artscope desktop`)
 
 ---
 

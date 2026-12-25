@@ -23,10 +23,11 @@ from artscope.ledger import (
 )
 from artscope.live_listings import load_buy_now
 from artscope.paths import repo_root
-from artscope.report import render_markdown
+from artscope.report import render_html, render_markdown
 from artscope.skills_loader import discover_skills
-from artscope.sources import getty
+from artscope.sources import getty, museum_live
 from artscope.sources.registry import build_adapters
+from artscope.watchlist import add_watch, remove_watch, scan_alerts
 
 
 def _load_seed(config: Config) -> dict:
@@ -317,6 +318,28 @@ def cmd_runs(args: argparse.Namespace) -> int:
         print(json.dumps(result, indent=2))
         db.close()
         return 0 if result["valid"] else 1
+    elif args.runs_command == "export":
+        path = config.runs_dir / args.run_id / "brief.json"
+        if not path.is_file():
+            print(f"brief.json not found for run {args.run_id}", file=sys.stderr)
+            db.close()
+            return 1
+        from artscope.models import Brief
+        raw = json.loads(path.read_text(encoding="utf-8"))
+        brief = Brief.from_dict(raw)
+        if args.format == "html":
+            rendered = render_html(brief)
+        elif args.format == "json":
+            rendered = json.dumps(raw, indent=2, ensure_ascii=False, default=str)
+        else:
+            rendered = render_markdown(brief)
+        if args.output:
+            target = Path(args.output)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(rendered, encoding="utf-8")
+            print(f"exported {args.format} brief for {args.run_id} to {target}")
+        else:
+            print(rendered)
     db.close()
     return 0
 
@@ -352,6 +375,48 @@ def cmd_getty(args: argparse.Namespace) -> int:
     result = getty.lookup(args.name, vocab=args.vocab, limit=args.limit, config=config)
     print(json.dumps(result, indent=2, ensure_ascii=False))
     return 0
+
+
+def cmd_museum(args: argparse.Namespace) -> int:
+    config = load_config()
+    if getattr(args, "offline", False):
+        config.enable_network = False
+    result = museum_live.search_museums(args.artist, limit=args.limit, config=config)
+    print(json.dumps(result, indent=2, ensure_ascii=False))
+    return 0
+
+
+def cmd_watchlist(args: argparse.Namespace) -> int:
+    config = load_config()
+    db = Database(config.db_path)
+    try:
+        if args.watchlist_command == "add":
+            entry = add_watch(
+                db,
+                args.artist,
+                max_price_usd=args.max_price,
+                min_drop_pct=args.min_drop_pct,
+                note=args.note or "",
+            )
+            print(json.dumps(entry, indent=2))
+        elif args.watchlist_command == "list":
+            print(json.dumps(db.list_watchlist(), indent=2))
+        elif args.watchlist_command == "remove":
+            removed = remove_watch(db, args.artist)
+            print(json.dumps({"artist": args.artist, "removed": removed}))
+        elif args.watchlist_command == "scan":
+            print(json.dumps(scan_alerts(db, limit=args.limit), indent=2))
+    except ValueError as exc:
+        print(f"watchlist error: {exc}", file=sys.stderr)
+        return 1
+    finally:
+        db.close()
+    return 0
+
+
+def cmd_desktop(args: argparse.Namespace) -> int:
+    from artscope.desktop import launch_desktop
+    return launch_desktop()
 
 
 def cmd_review(args: argparse.Namespace) -> int:
@@ -471,6 +536,10 @@ def build_parser() -> argparse.ArgumentParser:
     show_run.add_argument("--run-id", required=True)
     verify_run = runs_sub.add_parser("verify", help="verify sha256 manifest hash chain for a run")
     verify_run.add_argument("--run-id", required=True)
+    export_run = runs_sub.add_parser("export", help="export a saved run brief as Markdown, HTML, or JSON")
+    export_run.add_argument("--run-id", required=True)
+    export_run.add_argument("--format", choices=["md", "html", "json"], default="html")
+    export_run.add_argument("--output")
     p_runs.set_defaults(func=cmd_runs)
 
     p_graph = sub.add_parser("graph")
@@ -494,6 +563,30 @@ def build_parser() -> argparse.ArgumentParser:
     getty_lookup.add_argument("--limit", type=int, default=5)
     getty_lookup.add_argument("--offline", action="store_true")
     p_getty.set_defaults(func=cmd_getty)
+
+    p_museum = sub.add_parser("museum", help="query keyless CC0 Art Institute of Chicago and Met v1.1 APIs")
+    museum_sub = p_museum.add_subparsers(dest="museum_command", required=True)
+    museum_lookup = museum_sub.add_parser("lookup")
+    museum_lookup.add_argument("--artist", required=True)
+    museum_lookup.add_argument("--limit", type=int, default=5)
+    museum_lookup.add_argument("--offline", action="store_true")
+    p_museum.set_defaults(func=cmd_museum)
+
+    p_watch_list = sub.add_parser("watchlist", help="manage persistent artist watchlist and alert scans")
+    wl_sub = p_watch_list.add_subparsers(dest="watchlist_command", required=True)
+    wl_add = wl_sub.add_parser("add")
+    wl_add.add_argument("--artist", required=True)
+    wl_add.add_argument("--max-price", type=float)
+    wl_add.add_argument("--min-drop-pct", type=float, default=10.0)
+    wl_add.add_argument("--note", default="")
+    wl_sub.add_parser("list")
+    wl_rm = wl_sub.add_parser("remove")
+    wl_rm.add_argument("--artist", required=True)
+    wl_scan = wl_sub.add_parser("scan")
+    wl_scan.add_argument("--limit", type=int, default=1000)
+    p_watch_list.set_defaults(func=cmd_watchlist)
+
+    sub.add_parser("desktop", help="launch the zero-dependency Tkinter desktop interface").set_defaults(func=cmd_desktop)
 
     p_review = sub.add_parser("review")
     review_sub = p_review.add_subparsers(dest="review_command", required=True)

@@ -6,6 +6,7 @@ from artscope.graph.provenance import audit
 from artscope.models import Evidence
 from artscope.normalize import normalize_artist
 from artscope import public_data
+from artscope.sources import getty
 
 
 class ProvenanceResearcher(Agent):
@@ -16,6 +17,15 @@ class ProvenanceResearcher(Agent):
         node_id = f"artist:{normalize_artist(artist)}"
         node = ctx.graph.get_node(node_id)
         checked = ["local_graph", *public_data.checked_databases_for(artist)]
+        getty_records: list[dict] = []
+        if ctx.config.enable_network and (artist or "").strip():
+            getty_result = ctx.state.get("getty_ulan")
+            if getty_result is None:
+                getty_result = getty.lookup(artist, vocab="ulan", limit=3, config=ctx.config)
+                ctx.state["getty_ulan"] = getty_result
+            getty_records = getty_result.get("records") or []
+            if getty_records:
+                checked.append("Getty ULAN (ODC-By, live)")
         public_chain = public_data.provenance_chain(artist)
 
         if node is None:
