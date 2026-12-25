@@ -115,6 +115,17 @@ for item in feed.listings:
 
 ---
 
+## Docker
+
+```bash
+docker build -t artscope .
+docker run --rm -p 8501:8501 -v artscope-data:/data/artscope artscope
+```
+
+The image runs as an unprivileged user, stores local runs and graph data in `/data/artscope`, and exposes a Streamlit health check. Open http://localhost:8501 after startup.
+
+---
+
 ## Live Data Only
 
 ArtScope surfaces **only live public information**. No seed/synthetic data, no bundled snapshots.
@@ -153,7 +164,15 @@ For each opportunity the site shows:
 artscope doctor          # Check setup and configuration
 artscope sources status  # Inspect configured adapters
 artscope public-data status  # Inspect open records
+artscope ledger snapshot    # Append a live public listing snapshot
+artscope ledger list        # Review timestamped opportunity history
 ```
+
+Ledger observations retain source URLs and retrieval times, published USD
+estimate bands, comparable-count liquidity indicators, and anomaly flags.
+Missing estimate bounds remain empty; a missing record is never filled with an
+invented estimate. Liquidity labels describe visible comparable evidence, not
+guaranteed resale demand.
 
 ---
 
@@ -183,10 +202,10 @@ Any investment signal or valuation must include:
 ## Roadmap
 
 - [ ] PyPI publication
-- [ ] Docker container
-- [ ] GitHub Actions CI
+- [x] Docker container
+- [x] GitHub Actions CI
 - [ ] Additional art sources (Phillips, Christie's)
-- [ ] Advanced hedonic valuation models
+- [x] Advanced hedonic valuation diagnostics and residual-based prediction bands
 - [ ] Desktop application (Tkinter/Qt)
 
 ---

@@ -69,6 +69,13 @@ nav = st.navigation(
             default=False,
             help="Inspect every live opportunity's score math, evidence, sources, and purchase path.",
         ),
+        st.Page(
+            "app_pages/ledger.py",
+            title="Opportunity ledger",
+            icon=":material/inventory_2:",
+            default=False,
+            help="Browse timestamped listing observations, estimate bands, liquidity evidence, and anomaly flags.",
+        ),
     ]
 )
 nav.run()

@@ -619,6 +619,8 @@ def _benchmark_for(
         "estimate_count": 0,
         "median_realized_usd": None,
         "median_estimate_usd": None,
+        "median_estimate_low_usd": None,
+        "median_estimate_high_usd": None,
         "benchmark_usd": None,
         "benchmark_kind": "",
         "fx_date": fx_date,
@@ -678,6 +680,8 @@ def _benchmark_for(
     graphql = _graphql_results([str(hit.get("objectID")) for _, hit in candidates], config)
     realized: list[float] = []
     estimates: list[float] = []
+    estimate_lows: list[float] = []
+    estimate_highs: list[float] = []
     for _, hit in candidates:
         lot_id = str(hit.get("objectID") or "")
         lot_url = _lot_url(hit)
@@ -700,6 +704,11 @@ def _benchmark_for(
         estimate_usd = _lot_midpoint_usd(hit, rates)
         if estimate_usd is not None and estimate_usd > 0:
             estimates.append(estimate_usd)
+            low = _to_usd(hit.get("lowEstimate"), hit.get("currency"), rates)
+            high = _to_usd(hit.get("highEstimate"), hit.get("currency"), rates)
+            if low is not None and high is not None and low <= high:
+                estimate_lows.append(low)
+                estimate_highs.append(high)
 
     if realized:
         result["median_realized_usd"] = round(median(realized), 2)
@@ -708,6 +717,9 @@ def _benchmark_for(
         result["benchmark_kind"] = "visible realized prices with buyer's premium"
     elif estimates:
         result["median_estimate_usd"] = round(median(estimates), 2)
+        if estimate_lows and estimate_highs:
+            result["median_estimate_low_usd"] = round(median(estimate_lows), 2)
+            result["median_estimate_high_usd"] = round(median(estimate_highs), 2)
         result["estimate_count"] = len(estimates)
         result["benchmark_usd"] = result["median_estimate_usd"]
         result["benchmark_kind"] = "published auction estimate midpoints"

@@ -8,6 +8,8 @@ or run bundles.
 from __future__ import annotations
 
 import importlib.util
+import csv
+import io
 import json
 import re
 import sqlite3
@@ -206,6 +208,77 @@ def load_graph_snapshot(home: str) -> dict[str, Any]:
         "edges": edges,
         "stats": {"nodes": len(nodes), "edges": len(edges)},
     }
+
+
+@st.cache_data(show_spinner=False, ttl="30s")
+def load_ledger_observations(home: str, limit: int = 500) -> list[dict[str, Any]]:
+    """Read rolling ledger rows without creating or changing the database."""
+    db_path = Path(home) / "artscope.db"
+    if not db_path.is_file():
+        return []
+    try:
+        limit = max(1, min(int(limit), 1000))
+    except (TypeError, ValueError):
+        limit = 500
+    conn = sqlite3.connect(f"file:{db_path.as_posix()}?mode=ro", uri=True)
+    conn.row_factory = sqlite3.Row
+    try:
+        rows = conn.execute(
+            "SELECT payload_json FROM opportunity_ledger "
+            "ORDER BY observed_at DESC, id DESC LIMIT ?", (limit,)
+        ).fetchall()
+    except sqlite3.Error:
+        return []
+    finally:
+        conn.close()
+    results: list[dict[str, Any]] = []
+    for row in rows:
+        try:
+            payload = json.loads(row["payload_json"])
+        except (TypeError, json.JSONDecodeError):
+            continue
+        if isinstance(payload, dict):
+            results.append(payload)
+    return results
+
+
+def ledger_export_csv(observations: list[dict[str, Any]]) -> str:
+    """Serialize filtered ledger observations as a flat, audit-friendly CSV."""
+    fields = [
+        "opportunity_key", "observed_at", "artist", "title", "asking_price_usd",
+        "estimate_low_usd", "estimate_high_usd", "estimate_basis", "liquidity_indicator",
+        "visible_realized_count", "estimate_only_count", "hidden_result_count",
+        "available_quantity", "anomaly_flags", "evidence", "source_url",
+    ]
+    output = io.StringIO(newline="")
+    writer = csv.DictWriter(output, fieldnames=fields, extrasaction="ignore")
+    writer.writeheader()
+    for row in observations:
+        liquidity = row.get("liquidity") if isinstance(row.get("liquidity"), dict) else {}
+        writer.writerow({
+            "opportunity_key": row.get("opportunity_key", ""),
+            "observed_at": row.get("observed_at", ""),
+            "artist": row.get("artist", ""),
+            "title": row.get("title", ""),
+            "asking_price_usd": row.get("asking_price_usd"),
+            "estimate_low_usd": row.get("estimate_low_usd"),
+            "estimate_high_usd": row.get("estimate_high_usd"),
+            "estimate_basis": row.get("estimate_basis", ""),
+            "liquidity_indicator": liquidity.get("indicator", ""),
+            "visible_realized_count": liquidity.get("visible_realized_count", ""),
+            "estimate_only_count": liquidity.get("estimate_only_count", ""),
+            "hidden_result_count": liquidity.get("hidden_result_count", ""),
+            "available_quantity": liquidity.get("available_quantity", ""),
+            "anomaly_flags": json.dumps(row.get("anomaly_flags") or [], ensure_ascii=False),
+            "evidence": json.dumps(row.get("evidence") or [], ensure_ascii=False),
+            "source_url": row.get("source_url", ""),
+        })
+    return output.getvalue()
+
+
+def ledger_export_json(observations: list[dict[str, Any]]) -> str:
+    """Serialize filtered ledger observations as structured JSON."""
+    return json.dumps(observations, indent=2, ensure_ascii=False, default=str)
 
 
 @st.cache_data(show_spinner=False, ttl="5m")

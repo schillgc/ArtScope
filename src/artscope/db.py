@@ -43,6 +43,23 @@ CREATE TABLE IF NOT EXISTS reviews (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     run_id TEXT, decision TEXT, note TEXT, created_at TEXT
 );
+
+CREATE TABLE IF NOT EXISTS opportunity_ledger (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    opportunity_key TEXT NOT NULL,
+    observed_at TEXT NOT NULL,
+    artist TEXT NOT NULL,
+    title TEXT NOT NULL,
+    asking_price_usd REAL,
+    estimate_low_usd REAL,
+    estimate_high_usd REAL,
+    liquidity_json TEXT NOT NULL,
+    anomaly_flags_json TEXT NOT NULL,
+    evidence_json TEXT NOT NULL,
+    payload_json TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_opportunity_ledger_key_time
+    ON opportunity_ledger(opportunity_key, observed_at DESC);
 """ + GRAPH_SCHEMA
 
 
@@ -158,3 +175,42 @@ class Database:
         return list(
             self.conn.execute("SELECT * FROM reviews WHERE run_id=? ORDER BY id", (run_id,))
         )
+
+    # -- rolling opportunity ledger -------------------------------------
+    def add_ledger_observation(self, observation: dict[str, Any]) -> int:
+        cursor = self.conn.execute(
+            """INSERT INTO opportunity_ledger
+               (opportunity_key, observed_at, artist, title, asking_price_usd,
+                estimate_low_usd, estimate_high_usd, liquidity_json,
+                anomaly_flags_json, evidence_json, payload_json)
+               VALUES (?,?,?,?,?,?,?,?,?,?,?)""",
+            (
+                observation["opportunity_key"], observation["observed_at"],
+                observation["artist"], observation["title"],
+                observation.get("asking_price_usd"), observation.get("estimate_low_usd"),
+                observation.get("estimate_high_usd"),
+                json.dumps(observation.get("liquidity") or {}, default=str),
+                json.dumps(observation.get("anomaly_flags") or [], default=str),
+                json.dumps(observation.get("evidence") or [], default=str),
+                json.dumps(observation, default=str),
+            ),
+        )
+        self.conn.commit()
+        return int(cursor.lastrowid)
+
+    def list_ledger_observations(
+        self, opportunity_key: str | None = None, limit: int = 100
+    ) -> list[dict[str, Any]]:
+        limit = max(1, min(int(limit), 1000))
+        if opportunity_key:
+            rows = self.conn.execute(
+                "SELECT payload_json FROM opportunity_ledger WHERE opportunity_key=? "
+                "ORDER BY observed_at DESC, id DESC LIMIT ?",
+                (opportunity_key, limit),
+            ).fetchall()
+        else:
+            rows = self.conn.execute(
+                "SELECT payload_json FROM opportunity_ledger "
+                "ORDER BY observed_at DESC, id DESC LIMIT ?", (limit,)
+            ).fetchall()
+        return [json.loads(row["payload_json"]) for row in rows]

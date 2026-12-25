@@ -4,7 +4,11 @@ from artscope.agents.base import Agent, AgentContext
 from artscope.models import Evidence, Lot, Valuation
 from artscope.normalize import cpi_adjust, median, normalize_artist, year_of
 from artscope.valuation.comparables import select_comparables
-from artscope.valuation.hedonic import fit_hedonic, predict_hedonic
+from artscope.valuation.hedonic import (
+    fit_hedonic,
+    predict_hedonic,
+    predict_hedonic_interval,
+)
 
 CONFIDENCE_ORDER = {"low": 0, "medium": 1, "high": 2}
 
@@ -78,10 +82,30 @@ class ValuationAnalyst(Agent):
             )
 
         point: float | None = None
+        model_band: tuple[float, float] | None = None
         if model is not None:
             point = predict_hedonic(
                 model, target, artist_tier=tier, exhibition_count=exhibitions
             )
+            model_band = predict_hedonic_interval(
+                model, target, artist_tier=tier, exhibition_count=exhibitions
+            )
+            notes.append(
+                f"hedonic fit: n={model.n}, in-sample log-RMSE={model.rmse:.3f}, "
+                f"LOO log-RMSE={model.loo_rmse if model.loo_rmse is not None else 'unavailable'}, "
+                f"LOO bias={model.loo_bias if model.loo_bias is not None else 'unavailable'}, "
+                f"R²={model.r_squared:.3f}; band={model.band_calibration}"
+            )
+            if (
+                model.r_squared < 0.25
+                or (model.loo_bias is not None and abs(model.loo_bias) > 0.15)
+                or model.band_calibration != "jackknife_plus"
+            ):
+                gaps.append(
+                    "valuation: hedonic fit is weak, biased, or lacks enough "
+                    "leave-one-out residuals for calibrated bands; treat its "
+                    "model band as exploratory"
+                )
 
         comp_prices = [p for p in (real_price(c) for c in comparables) if p]
         comp_median = median(comp_prices)
@@ -136,12 +160,14 @@ class ValuationAnalyst(Agent):
 
         if point:
             if comp_prices:
-                low = min(point * 0.8, min(comp_prices) * 0.9)
-                high = max(point * 1.25, max(comp_prices) * 1.1)
+                low = min(model_band[0], min(comp_prices) * 0.9) if model_band else min(point * 0.8, min(comp_prices) * 0.9)
+                high = max(model_band[1], max(comp_prices) * 1.1) if model_band else max(point * 1.25, max(comp_prices) * 1.1)
             else:
-                low = point * 0.8
-                high = point * 1.25
-                notes.append("range extrapolated from hedonic model; no comparables")
+                low, high = model_band or (point * 0.8, point * 1.25)
+                notes.append(
+                    "range uses the 90% leave-one-out jackknife+ hedonic band; "
+                    "no comparable sales available"
+                )
             valuation = Valuation(
                 low_usd=round(low, 2),
                 high_usd=round(high, 2),

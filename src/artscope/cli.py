@@ -13,6 +13,8 @@ from artscope.config import Config, load_config
 from artscope.db import Database
 from artscope.evidence import utc_now
 from artscope.graph.store import get_graph_store
+from artscope.ledger import export_json, record_feed
+from artscope.live_listings import load_buy_now
 from artscope.paths import repo_root
 from artscope.report import render_markdown
 from artscope.skills_loader import discover_skills
@@ -327,6 +329,22 @@ def cmd_review(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_ledger(args: argparse.Namespace) -> int:
+    config = load_config()
+    db = Database(config.db_path)
+    if args.ledger_command == "snapshot":
+        if args.offline:
+            config.enable_network = False
+        feed = load_buy_now({"limit": args.limit}, config=config).to_dict()
+        count = record_feed(db, feed)
+        print(f"recorded {count} opportunity observation(s)")
+    elif args.ledger_command == "list":
+        rows = db.list_ledger_observations(limit=args.limit)
+        print(export_json(rows))
+    db.close()
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="artscope", description="ArtScope CLI")
     parser.add_argument("--version", action="version", version=__version__)
@@ -396,6 +414,15 @@ def build_parser() -> argparse.ArgumentParser:
     add.add_argument("--decision", required=True)
     add.add_argument("--note")
     p_review.set_defaults(func=cmd_review)
+
+    p_ledger = sub.add_parser("ledger", help="record or inspect rolling opportunity observations")
+    ledger_sub = p_ledger.add_subparsers(dest="ledger_command", required=True)
+    snapshot = ledger_sub.add_parser("snapshot", help="fetch and append a live listing snapshot")
+    snapshot.add_argument("--limit", type=int, default=30)
+    snapshot.add_argument("--offline", action="store_true")
+    listing = ledger_sub.add_parser("list", help="show newest ledger observations as JSON")
+    listing.add_argument("--limit", type=int, default=100)
+    p_ledger.set_defaults(func=cmd_ledger)
 
     return parser
 
