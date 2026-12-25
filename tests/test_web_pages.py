@@ -46,6 +46,15 @@ class TestNewWebPages(unittest.TestCase):
         self.assertFalse(app.exception)
         self.assertTrue(any("network disabled" in item.value for item in app.caption))
 
+    def test_high_end_page_renders_offline_with_gap(self):
+        from streamlit.testing.v1 import AppTest
+
+        page = Path(__file__).resolve().parents[1] / "app_pages" / "high_end.py"
+        with patch.dict(os.environ, {"ARTSCOPE_ENABLE_NETWORK": "0"}):
+            app = AppTest.from_file(str(page)).run(timeout=15)
+            self.assertFalse(app.exception)
+            self.assertTrue(any("network access is disabled" in item.value for item in app.markdown))
+
 
 if __name__ == "__main__":
     unittest.main()

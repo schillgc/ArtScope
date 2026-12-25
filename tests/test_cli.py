@@ -85,6 +85,10 @@ class TestCli(unittest.TestCase):
             self.assertEqual(calc_out["total_acquisition_cost_usd"], 13200.0)
             self.assertAlmostEqual(calc_out["breakeven_resale_usd"], 14666.67, places=2)
 
+            high_end_out = json.loads(run("high-end", "--tier", "trophy", "--offline"))
+            self.assertEqual(high_end_out["lots"], [])
+            self.assertTrue(high_end_out["coverage_gaps"])
+
             ledger_stats = json.loads(run("ledger", "stats"))
             self.assertEqual(ledger_stats["total_observations"], 0)
             self.assertEqual(json.loads(run("ledger", "changes")), [])

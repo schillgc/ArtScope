@@ -181,6 +181,7 @@ artscope watchlist add --artist "Hilma af Klint" --max-price 150000 --min-drop-p
 artscope watchlist scan     # Detect ceiling breaches, price drops, and new anomaly flags
 artscope watchlist digest --format html --output digest.html  # Shareable market digest
 artscope calc breakeven --price 10000 --buyers-premium-pct 20 --tax-pct 8 --seller-commission-pct 10
+artscope high-end --tier blue_chip --limit 20  # Explore $1M+ / $10M+ fine-art auction lots
 artscope ledger snapshot    # Append a live public listing snapshot
 artscope ledger list        # Review timestamped opportunity history
 artscope ledger stats       # Summarize stored observations and anomaly counts

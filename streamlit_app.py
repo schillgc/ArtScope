@@ -63,6 +63,13 @@ nav = st.navigation(
             help="Inspect every live opportunity's score math, evidence, sources, and purchase path.",
         ),
         st.Page(
+            "app_pages/high_end.py",
+            title="Blue-chip & trophy art",
+            icon=":material/diamond:",
+            default=False,
+            help="Explore major ($500k+), blue-chip ($1M+), and trophy ($10M+) fine-art auction lots with nominal + USD estimates.",
+        ),
+        st.Page(
             "app_pages/ledger.py",
             title="Opportunity ledger",
             icon=":material/inventory_2:",

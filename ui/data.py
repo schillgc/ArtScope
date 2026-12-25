@@ -19,6 +19,7 @@ import streamlit as st
 from artscope.acquisition import build_radar
 from artscope.agents.orchestrator import run_pipeline
 from artscope.config import load_config
+from artscope.high_end import load_high_end_auctions
 from artscope.ledger import export_csv, export_json
 from artscope.live_listings import load_buy_now
 from artscope.models import Brief
@@ -414,7 +415,7 @@ def load_watchlist_entries(home: str) -> list[dict[str, Any]]:
 def load_museum_records(artist: str, limit: int = 5, offline: bool = False) -> dict[str, Any]:
     """Fetch live CC0 museum metadata from Art Institute of Chicago and The Met."""
     config = load_config()
-    config.enable_network = not bool(offline)
+    config.enable_network = config.enable_network and not bool(offline)
     return museum_live.search_museums(artist, limit=int(limit), config=config)
 
 
@@ -422,5 +423,33 @@ def load_museum_records(artist: str, limit: int = 5, offline: bool = False) -> d
 def load_getty_records(term: str, vocab: str = "ulan", limit: int = 5, offline: bool = False) -> dict[str, Any]:
     """Fetch live Getty Vocabularies (ULAN/AAT) open linked data records."""
     config = load_config()
-    config.enable_network = not bool(offline)
+    config.enable_network = config.enable_network and not bool(offline)
     return getty.lookup(term, vocab=vocab, limit=int(limit), config=config)
+
+
+@st.cache_data(show_spinner=False, ttl="5m")
+def load_high_end_feed(
+    tier: str = "blue_chip",
+    min_estimate_usd: float | None = None,
+    max_estimate_usd: float | None = None,
+    status: str = "all",
+    search: str = "",
+    art_types: list[str] | None = None,
+    limit: int = 25,
+    offline: bool = False,
+) -> dict[str, Any]:
+    """Fetch live high-end, blue-chip ($1M+), and trophy ($10M+) auction lots."""
+    config = load_config()
+    config.enable_network = config.enable_network and not bool(offline)
+    query: dict[str, Any] = {
+        "tier": tier,
+        "status": status,
+        "search": search,
+        "art_types": list(art_types or []),
+        "limit": int(limit),
+    }
+    if min_estimate_usd:
+        query["min_estimate_usd"] = float(min_estimate_usd)
+    if max_estimate_usd:
+        query["max_estimate_usd"] = float(max_estimate_usd)
+    return load_high_end_auctions(query, config=config).to_dict()

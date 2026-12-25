@@ -20,6 +20,7 @@ from artscope.digest import (
 from artscope.evidence import utc_now, verify_bundle
 from artscope.graph.provenance import audit as audit_provenance
 from artscope.graph.store import get_graph_store
+from artscope.high_end import HIGH_END_TIERS, load_high_end_auctions
 from artscope.ledger import (
     diff_observations,
     export_csv,
@@ -457,6 +458,25 @@ def cmd_calc(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_high_end(args: argparse.Namespace) -> int:
+    config = load_config()
+    if getattr(args, "offline", False):
+        config.enable_network = False
+    feed = load_high_end_auctions(
+        {
+            "tier": args.tier,
+            "min_estimate_usd": args.min_usd,
+            "max_estimate_usd": args.max_usd,
+            "status": args.status,
+            "search": args.search,
+            "limit": args.limit,
+        },
+        config=config,
+    )
+    print(json.dumps(feed.to_dict(), indent=2, ensure_ascii=False))
+    return 0
+
+
 def cmd_desktop(args: argparse.Namespace) -> int:
     from artscope.desktop import launch_desktop
     return launch_desktop()
@@ -647,6 +667,19 @@ def build_parser() -> argparse.ArgumentParser:
     calc_be.add_argument("--annual-holding-cost", type=float, default=0.0)
     calc_be.add_argument("--target-resale", type=float)
     p_calc.set_defaults(func=cmd_calc)
+
+    p_high = sub.add_parser(
+        "high-end",
+        help="explore high-end ($100k+), major ($500k+), blue-chip ($1M+), and trophy ($10M+) auction lots",
+    )
+    p_high.add_argument("--tier", choices=sorted(HIGH_END_TIERS), default="blue_chip")
+    p_high.add_argument("--min-usd", type=float)
+    p_high.add_argument("--max-usd", type=float)
+    p_high.add_argument("--status", choices=["all", "active", "closed"], default="all")
+    p_high.add_argument("--search", default="")
+    p_high.add_argument("--limit", type=int, default=20)
+    p_high.add_argument("--offline", action="store_true")
+    p_high.set_defaults(func=cmd_high_end)
 
     sub.add_parser("desktop", help="launch the zero-dependency Tkinter desktop interface").set_defaults(func=cmd_desktop)
 
