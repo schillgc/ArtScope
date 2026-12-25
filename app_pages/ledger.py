@@ -8,8 +8,8 @@ from typing import Any
 import streamlit as st
 
 from artscope.config import load_config
-from artscope.ledger import diff_observations, summarize_ledger
-from ui.data import ledger_export_csv, ledger_export_json, load_ledger_observations
+from artscope.ledger import diff_observations, export_csv, export_json, summarize_ledger
+from ui.data import load_ledger_observations
 from ui.theme import hero, inject_style
 
 
@@ -108,7 +108,7 @@ export_col, format_note_col = st.columns([1, 3], vertical_alignment="center")
 with export_col:
     st.download_button(
         "Export filtered CSV",
-        data=ledger_export_csv(filtered),
+        data=export_csv(filtered),
         file_name="artscope-ledger-filtered.csv",
         mime="text/csv",
         key="ledger_export_csv",
@@ -117,7 +117,7 @@ with export_col:
 with format_note_col:
     st.download_button(
         "Export filtered JSON",
-        data=ledger_export_json(filtered),
+        data=export_json(filtered),
         file_name="artscope-ledger-filtered.json",
         mime="application/json",
         key="ledger_export_json",
