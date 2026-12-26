@@ -148,7 +148,7 @@ for index, item in enumerate(listings[: min(6, len(listings))], start=1):
                 st.markdown(confidence_badge(item.get("confidence")))
                 st.markdown(f":gray-badge[{text(roi.get('label'), 'unscored')}]")
             title_text = short_text(item.get("title"), 120)
-            title_url = str(item.get("source_url"), "")
+            title_url = item.get("source_url") or ""
             title_display = f"[{title_text}]({title_url})" if title_url else title_text
             st.markdown(title_display)
             st.markdown("**Why this ranks here**")
