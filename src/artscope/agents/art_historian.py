@@ -106,7 +106,7 @@ class ArtHistorian(Agent):
             final_narrative = f"{final_narrative} {ulan_note}.".strip() if final_narrative != base_narrative else base_narrative
         else:
             gaps.extend(getty_result.get("gaps") or [])
-        ctx.state["art_historical_note"] = ensure_narrative(final_narrative, artist, gaps)
+        final_narrative = ensure_narrative(final_narrative, artist, gaps)
         evidence = ctx.state.setdefault("evidence", [])
         evidence.append(
             Evidence(
@@ -116,7 +116,6 @@ class ArtHistorian(Agent):
                 access_status="local_seed",
             )
         )
-        evidence.extend(Evidence(**entry) for entry in public_data.evidence_for(artist))
         for rec in getty_records[:2]:
             evidence.append(
                 Evidence(

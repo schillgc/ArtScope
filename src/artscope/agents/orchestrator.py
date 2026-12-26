@@ -9,7 +9,7 @@ from artscope.agents.base import AgentContext
 from artscope.agents.curator import Curator
 from artscope.agents.market_watcher import MarketWatcher
 from artscope.agents.provenance_researcher import ProvenanceResearcher
-from artscope.agents.valuation_analyst import ValuationAnalyst
+from artscope.agents.valuation_analyst import ValuationAnalyst, _investment_tier
 from artscope.config import Config
 from artscope.contract import evidence_from_dict, validate_signal
 from artscope.db import Database
@@ -149,12 +149,13 @@ def run_pipeline(
 
 
 def _decide_signal(valuation: Valuation, provenance: ProvenanceRisk) -> str:
+    investment_tier = _investment_tier(valuation.confidence, valuation.comparables_used)
     if provenance.flags:
         return "avoid"
     if valuation.point_usd is None:
         return "educational_only"
-    if valuation.confidence == "high":
+    if investment_tier == "high":
         return "opportunity"
-    if valuation.confidence == "medium":
+    if investment_tier == "watch":
         return "watch"
     return "educational_only"

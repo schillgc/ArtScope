@@ -11,10 +11,19 @@ from artscope.valuation.hedonic import (
 )
 
 CONFIDENCE_ORDER = {"low": 0, "medium": 1, "high": 2}
+INVESTMENT_ORDER = {"educational_only": 0, "watch": 1, "opportunity": 2, "avoid": 3}
 
 
 def _cap_confidence(confidence: str, ceiling: str) -> str:
     return confidence if CONFIDENCE_ORDER[confidence] <= CONFIDENCE_ORDER[ceiling] else ceiling
+
+
+def _investment_tier(confidence: str, investment_order: int) -> str:
+    """Map internal confidence to investment signal type."""
+    for signal, tier in INVESTMENT_ORDER.items():
+        if tier <= investment_order:
+            return signal
+    return "educational_only"
 
 
 class ValuationAnalyst(Agent):
@@ -215,5 +224,6 @@ class ValuationAnalyst(Agent):
         ctx.state.setdefault("evidence", []).extend(price_evidence)
         ctx.state.setdefault("coverage_gaps", []).extend(gaps)
         ctx.record(self.name, confidence=valuation.confidence,
-                   comparables=n, method=valuation.method)
+                   comparables=n, method=valuation.method,
+                   investment_tier=_investment_tier(valuation.confidence, n))
         return ctx.state
