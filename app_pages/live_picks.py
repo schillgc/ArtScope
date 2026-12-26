@@ -220,7 +220,7 @@ for index, item in enumerate(listings[: min(8, len(listings))], start=1):
     ):
         # Clickable title link
         title_text = short_text(item.get("title"), 58)
-        title_url = str(item.get("source_url"), "")
+        title_url = item.get("source_url") or ""
         title_display = f"[{title_text}]({title_url})" if title_url else title_text
         st.markdown(title_display)
         top_cols = st.columns([1, 2.2])
