@@ -156,7 +156,7 @@ for column, art_type in zip(type_columns, selected_types):
                     st.image(img)
             st.markdown(f"**{short_text(text(item.get('artist')), 28)}**")
             title_text = short_text(item.get("title"), 54)
-            title_url = str(item.get("source_url"), "")
+            title_url = item.get("source_url") or ""
             title_display = f"[{title_text}]({title_url})" if title_url else title_text
             st.markdown(title_display)
             st.metric("Ask", usd(item.get("asking_price_usd")), border=True)
