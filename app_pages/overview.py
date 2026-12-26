@@ -107,7 +107,7 @@ else:
                 st.markdown(confidence_badge(top.get("confidence")))
                 st.markdown(f":gray-badge[{text(roi.get('label'), 'unscored')}]")
             title_text = short_text(top.get("title"), 120)
-            title_url = str(top.get("source_url"), "")
+            title_url = top.get("source_url") or ""
             title_display = f"[{title_text}]({title_url})" if title_url else title_text
             st.markdown(title_display)
             m1, m2, m3, m4 = st.columns(4)
