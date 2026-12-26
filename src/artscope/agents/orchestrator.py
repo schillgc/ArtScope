@@ -149,7 +149,7 @@ def run_pipeline(
 
 
 def _decide_signal(valuation: Valuation, provenance: ProvenanceRisk) -> str:
-    investment_tier = _investment_tier(valuation.confidence, valuation.comparables_used)
+    investment_tier = _investment_tier(valuation.comparables_used)
     if provenance.flags:
         return "avoid"
     if valuation.point_usd is None:

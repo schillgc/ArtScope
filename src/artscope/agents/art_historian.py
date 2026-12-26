@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from artscope.agents.base import Agent, AgentContext
-from artscope.contract import ensure_narrative, MIN_NARRATIVE_WORDS
+from artscope.contract import word_count, MIN_NARRATIVE_WORDS
 from artscope.evidence import utc_now
 from artscope.llm.client import LLMClient
 from artscope.models import Evidence
@@ -86,7 +86,7 @@ class ArtHistorian(Agent):
         # final narrative meets the 150-word minimum by appending the method
         # note.  Record a coverage gap so the reader knows the narrative was
         # generated from limited data rather than primary scholarship.
-        if not final_narrative.strip() or __import__('artscope.contract').word_count(final_narrative) < MIN_NARRATIVE_WORDS:
+        if not final_narrative.strip() or word_count(final_narrative) < MIN_NARRATIVE_WORDS:
             gaps = ctx.state.setdefault("coverage_gaps", [])
             gaps.append(
                 f"art_history: narrative below {MIN_NARRATIVE_WORDS} words; "

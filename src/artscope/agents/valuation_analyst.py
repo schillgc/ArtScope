@@ -18,12 +18,19 @@ def _cap_confidence(confidence: str, ceiling: str) -> str:
     return confidence if CONFIDENCE_ORDER[confidence] <= CONFIDENCE_ORDER[ceiling] else ceiling
 
 
-def _investment_tier(confidence: str, investment_order: int) -> str:
-    """Map internal confidence to investment signal type."""
-    for signal, tier in INVESTMENT_ORDER.items():
-        if tier <= investment_order:
-            return signal
-    return "educational_only"
+def _investment_tier(n: int) -> str:
+    """Map comparable count (n) to investment signal type.
+    
+    - 8+ comparables with good model: opportunity
+    - 3-7 comparables with good model: watch
+    - Fewer comparables: educational_only
+    """
+    if n >= 8:
+        return "opportunity"
+    elif n >= 3:
+        return "watch"
+    else:
+        return "educational_only"
 
 
 class ValuationAnalyst(Agent):
