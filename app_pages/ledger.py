@@ -194,9 +194,10 @@ for index, row in enumerate(page_rows):
             )
             st.caption(f"Band basis: {_text(row.get('estimate_basis'))}")
             st.caption(f"Observed: {observed}")
-            url = str(row.get("source_url") or "")
-            if url.startswith(("http://", "https://")):
-                st.link_button("Open source listing", url, icon=":material/open_in_new:")
+            title_text = str(row.get("title", "")) if row.get("title") else ""
+            title_url = str(row.get("source_url") or "") if row.get("source_url") else ""
+            title_display = f"[{title_text}]({title_url})" if title_url else title_text
+            st.markdown(title_display)
         with liquidity_col:
             liquidity = row.get("liquidity") if isinstance(row.get("liquidity"), dict) else {}
             st.markdown(f"**Liquidity evidence:** {_text(liquidity.get('indicator'))}")

@@ -106,7 +106,10 @@ else:
                 st.markdown(signal_badge(top.get("signal_type")))
                 st.markdown(confidence_badge(top.get("confidence")))
                 st.markdown(f":gray-badge[{text(roi.get('label'), 'unscored')}]")
-            st.caption(short_text(top.get("title"), 120))
+            title_text = short_text(top.get("title"), 120)
+            title_url = str(top.get("source_url"), "")
+            title_display = f"[{title_text}]({title_url})" if title_url else title_text
+            st.markdown(title_display)
             m1, m2, m3, m4 = st.columns(4)
             m1.metric("Published ask", usd(top.get("asking_price_usd")), border=True)
             m2.metric("ROI signal", f"{_score(roi.get('score')):g}/100", border=True)
@@ -139,7 +142,10 @@ else:
                     if _PIL_AVAILABLE:
                         st.image(img)
                 st.markdown(f"**{text(item.get('artist'))}**")
-                st.caption(short_text(item.get("title"), 70))
+                title_text = short_text(item.get("title"), 70)
+                title_url = str(item.get("source_url"), "")
+                title_display = f"[{title_text}]({title_url})" if title_url else title_text
+                st.markdown(title_display)
                 st.markdown(f"{usd(item.get('asking_price_usd'))} · ROI {_score(roi.get('score')):g}/100")
                 st.caption(roi_gap_label(roi.get("gap_pct")))
                 url = text(item.get("source_url"), "")

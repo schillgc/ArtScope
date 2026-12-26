@@ -108,10 +108,13 @@ if isinstance(frame, pd.DataFrame) and len(frame) > 0:
     md = "| Rank | Artist | Title | Type | Asking price | ROI score | Value score | Signal |\n"
     md += "|-------|--------|-------|------|-------------|-----------|-------------|--------|\n"
     for _, row in frame.iterrows():
+        title_val = str(row.get("Title", "")) if row.get("Title") else ""
+        title_url = str(row.get("Listing", "")) if row.get("Listing") else ""
+        title_md = f"[{title_val}]({title_url})" if title_url else title_val
         md += (
             f"| {int(row.get('Rank', 0))} | "
             f"{text(row.get('Artist'), '')} | "
-            f"{short_text(row.get('Title'), 40)} | "
+            f"{title_md} | "
             f"{text(row.get('Type'), '')} | "
             f"{usd(row.get('Asking price'))} | "
             f"{_score(row.get('ROI score')):.1f} | "
@@ -144,7 +147,10 @@ for index, item in enumerate(listings[: min(6, len(listings))], start=1):
                 st.markdown(signal_badge(item.get("signal_type")))
                 st.markdown(confidence_badge(item.get("confidence")))
                 st.markdown(f":gray-badge[{text(roi.get('label'), 'unscored')}]")
-            st.caption(short_text(item.get("title"), 120))
+            title_text = short_text(item.get("title"), 120)
+            title_url = str(item.get("source_url"), "")
+            title_display = f"[{title_text}]({title_url})" if title_url else title_text
+            st.markdown(title_display)
             st.markdown("**Why this ranks here**")
             st.write(text(item.get("why"), "No rationale recorded."))
             d1, d2 = st.columns(2)

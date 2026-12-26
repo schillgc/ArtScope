@@ -155,7 +155,10 @@ for column, art_type in zip(type_columns, selected_types):
                 if _PIL_AVAILABLE:
                     st.image(img)
             st.markdown(f"**{short_text(text(item.get('artist')), 28)}**")
-            st.caption(short_text(item.get("title"), 54))
+            title_text = short_text(item.get("title"), 54)
+            title_url = str(item.get("source_url"), "")
+            title_display = f"[{title_text}]({title_url})" if title_url else title_text
+            st.markdown(title_display)
             st.metric("Ask", usd(item.get("asking_price_usd")), border=True)
             st.metric("ROI", f"{_score(roi.get('score')):g}/100", border=True)
             st.caption(roi_gap_label(roi.get("gap_pct")))
@@ -215,6 +218,11 @@ for index, item in enumerate(listings[: min(8, len(listings))], start=1):
         f"#{index} {text(item.get('artist'))} - {short_text(item.get('title'), 58)} · {usd(item.get('asking_price_usd'))} · ROI {_score(roi.get('score')):g}/100",
         expanded=(index == 1),
     ):
+        # Clickable title link
+        title_text = short_text(item.get("title"), 58)
+        title_url = str(item.get("source_url"), "")
+        title_display = f"[{title_text}]({title_url})" if title_url else title_text
+        st.markdown(title_display)
         top_cols = st.columns([1, 2.2])
         with top_cols[0]:
             img = text(item.get("image_url"), "")

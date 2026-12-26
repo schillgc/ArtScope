@@ -126,11 +126,14 @@ for lot in lots:
     else:
         res_text = str(lot.get("result_status") or "unpublished")
     sale = short_text(f"{lot.get('auction_name', '')} ({lot.get('auction_location', '')})", 34)
+    title_val = str(lot.get("title", "")) if lot.get("title") else ""
+    title_url = str(lot.get("source_url") or "") if lot.get("source_url") else ""
+    title_md = f"[{title_val}]({title_url})" if title_url else title_val
     md += (
-        f"| {lot.get('tier_label', '')} | {short_text(lot.get('artist'), 26)} | "
-        f"{short_text(lot.get('title'), 32)} | {lot.get('art_type', '')} | "
-        f"{est_usd} | {res_text} | {sale} | {float(lot.get('evidence_score') or 0):.1f} |\n"
-    )
+            f"| {lot.get('tier_label', '')} | {short_text(lot.get('artist'), 26)} | "
+            f"{title_md} | {lot.get('art_type', '')} | "
+            f"{est_usd} | {res_text} | {sale} | {float(lot.get('evidence_score') or 0):.1f} |\n"
+        )
 st.markdown(md)
 
 for idx, lot in enumerate(lots):
@@ -142,6 +145,10 @@ for idx, lot in enumerate(lots):
         c_left, c_right = st.columns([1.4, 1])
         with c_left:
             st.markdown(f"**Nominal estimate:** {_fmt_nominal(lot.get('estimate_low_nominal'), lot.get('estimate_high_nominal'), str(lot.get('currency') or 'USD'))}")
+            title_val = str(lot.get("title", "")) if lot.get("title") else ""
+            title_url = str(lot.get("source_url") or "") if lot.get("source_url") else ""
+            title_display = f"[{title_val}]({title_url})" if title_url else title_val
+            st.markdown(title_display)
             st.markdown(f"**USD estimate (ECB {feed.get('fx_date') or 'direct'}):** {usd(lot.get('estimate_low_usd'))} – {usd(lot.get('estimate_high_usd'))}")
             if lot.get("result_status") == "ResultVisible" and lot.get("realized_price_usd"):
                 st.success(f"Visible realized price (incl. buyer's premium): {usd(lot.get('realized_price_usd'))}")
