@@ -121,8 +121,10 @@ md = "| Tier | Artist | Title | Type | Estimate (USD) | Realized / Status | Sale
 md += "|---|---|---|---|---|---|---|---|\n"
 for lot in lots:
     est_usd = f"{usd(lot.get('estimate_low_usd'))} – {usd(lot.get('estimate_high_usd'))}"
-    if lot.get("result_status") == "ResultVisible" and lot.get("realized_price_usd"):
+    if lot.get("realized_price_usd"):
         res_text = usd(lot.get("realized_price_usd"))
+    elif lot.get("result_status") == "ResultVisible":
+        res_text = "ResultVisible"
     else:
         res_text = str(lot.get("result_status") or "unpublished")
     sale = short_text(f"{lot.get('auction_name', '')} ({lot.get('auction_location', '')})", 34)
@@ -150,10 +152,12 @@ for idx, lot in enumerate(lots):
             title_display = f"[{title_val}]({title_url})" if title_url else title_val
             st.markdown(title_display)
             st.markdown(f"**USD estimate (ECB {feed.get('fx_date') or 'direct'}):** {usd(lot.get('estimate_low_usd'))} – {usd(lot.get('estimate_high_usd'))}")
-            if lot.get("result_status") == "ResultVisible" and lot.get("realized_price_usd"):
+            if lot.get("realized_price_usd"):
                 st.success(f"Visible realized price (incl. buyer's premium): {usd(lot.get('realized_price_usd'))}")
+            elif lot.get("result_status") == "ResultVisible":
+                st.caption(f"ResultVisible")
             else:
-                st.caption(f"Sale result status: `{lot.get('result_status')}` (hidden results are never guessed)")
+                st.caption(f"Sale result status: `{lot.get('result_status')}`")
             st.markdown(f"**Where:** {lot.get('where_to_purchase')}")
             st.caption(lot.get("when_to_purchase") or "")
             url = str(lot.get("source_url") or "")
