@@ -143,7 +143,7 @@ else:
                         st.image(img)
                 st.markdown(f"**{text(item.get('artist'))}**")
                 title_text = short_text(item.get("title"), 70)
-                title_url = str(item.get("source_url"), "")
+                title_url = item.get("source_url") or ""
                 title_display = f"[{title_text}]({title_url})" if title_url else title_text
                 st.markdown(title_display)
                 st.markdown(f"{usd(item.get('asking_price_usd'))} · ROI {_score(roi.get('score')):g}/100")
