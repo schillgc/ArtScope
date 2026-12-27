@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from artscope.agents.base import Agent, AgentContext
-from artscope.contract import word_count, MIN_NARRATIVE_WORDS
+from artscope.contract import ensure_narrative, word_count, MIN_NARRATIVE_WORDS
 from artscope.evidence import utc_now
 from artscope.llm.client import LLMClient
 from artscope.models import Evidence
@@ -86,8 +86,8 @@ class ArtHistorian(Agent):
         # final narrative meets the 150-word minimum by appending the method
         # note.  Record a coverage gap so the reader knows the narrative was
         # generated from limited data rather than primary scholarship.
+        gaps = ctx.state.setdefault("coverage_gaps", [])
         if not final_narrative.strip() or word_count(final_narrative) < MIN_NARRATIVE_WORDS:
-            gaps = ctx.state.setdefault("coverage_gaps", [])
             gaps.append(
                 f"art_history: narrative below {MIN_NARRATIVE_WORDS} words; "
                 "method note appended due to LLM unavailability or sparse facts"
@@ -125,7 +125,8 @@ class ArtHistorian(Agent):
                     access_status=rec["access_status"],
                 )
             )
-        ctx.record(self.name, found=True, chars=len(final_narrative),
-                   llm=bool(llm.available),
-                   public_records=sum(len(v) for v in public_data.records_for(artist).values()))
+        ctx.state["art_historical_note"] = final_narrative
+        ctx.record(self.name, found=True, chars=len(final_narrative)),
+        llm=bool(llm.available),
+        public_records=sum(len(v) for v in public_data.records_for(artist).values())
         return ctx.state
