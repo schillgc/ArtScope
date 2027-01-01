@@ -2,6 +2,7 @@
 # ArtScope — requirements.txt
 # Streamlit Cloud reads this file by default. Install the src-layout package
 # and the UI + live-source extras required by the deployed application.
+# Streamlit >=1.68 requires Python 3.11 or newer; use that runtime in Cloud.
 -e .[ui,net]
 # ============================================================================
 #
