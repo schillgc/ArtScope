@@ -1,5 +1,8 @@
 # ============================================================================
 # ArtScope — requirements.txt
+# Streamlit Cloud reads this file by default. Install the src-layout package
+# and the UI + live-source extras required by the deployed application.
+-e .[ui,net]
 # ============================================================================
 #
 # IMPORTANT: ArtScope's core pipeline runs with the Python standard library
@@ -16,9 +19,8 @@
 # gracefully into recorded `coverage_gaps` rather than failures — see
 # AGENTS.md §3 and docs/architecture.md.
 #
-# If you just want to try ArtScope, run:
-#     pip install -r requirements.txt
-# and nothing will be installed. Then:
+# To run the Streamlit application, install this file; it installs the local
+# package and the UI/live-source extras. Add other optional groups as needed:
 #     pip install -e ".[net]"        # for live auction sources
 #     pip install -e ".[analytics]"  # for hedonic regression extras
 #     pip install -e ".[graph]"      # for Neo4j backend
